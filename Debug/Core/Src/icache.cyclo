@@ -1,0 +1,4 @@
+../Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_ll_pwr.h:852:22:LL_PWR_SetICacheRAMStopRetention	1
+../Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_ll_icache.h:219:22:LL_ICACHE_Enable	1
+../Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_ll_icache.h:252:22:LL_ICACHE_SetMode	1
+../Core/Src/icache.c:28:6:MX_ICACHE_Init	1
