@@ -38,7 +38,6 @@
 #if(CFG_RT_DEBUG_DTB == 1)
 #include "RTDebug_dtb.h"
 #endif /* CFG_RT_DEBUG_DTB */
-#include "assert.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -69,51 +68,29 @@
 /* USER CODE END ET */
 
 /* Exported constants --------------------------------------------------------*/
-/**
- * @brief Array of LPM driver configurations.
- *
- * This array contains the configurations for different low power modes
- * and the corresponding functions to handle those modes.
- *
- *@note It must be ordered from the less efficient (index 0)
- *      to the most efficient low power mode
- */
-const UTIL_LPM_Driver_fp UTIL_LPM_Driver[] =
+const struct UTIL_LPM_Driver_s UTIL_PowerDriver =
 {
-  LPM_IdleMode,
-  LPM_SleepMode,
-#if (CFG_LPM_STOP1_SUPPORTED == 1)
-  LPM_Stop1Mode,
-#endif /* (CFG_LPM_STOP1_SUPPORTED == 1) */
+  PWR_EnterSleepMode,
+  PWR_ExitSleepMode,
+#if (CFG_LPM_STOP2_SUPPORTED == 1)
 #if (CFG_LPM_STANDBY_SUPPORTED == 1)
-  LPM_StandbyMode
-#endif /* (CFG_LPM_STANDBY_SUPPORTED == 1)  */
+  PWR_EnterStop2Mode,
+  PWR_ExitStop2Mode,
+  PWR_EnterOffMode,
+  PWR_ExitOffMode,
+#else  /* (CFG_LPM_STANDBY_SUPPORTED == 1) */
+  PWR_EnterStopMode,
+  PWR_ExitStopMode,
+  PWR_EnterStop2Mode,
+  PWR_ExitStop2Mode,
+#endif /* (CFG_LPM_STANDBY_SUPPORTED == 1) */
+#else  /* (CFG_LPM_STOP2_SUPPORTED == 1) */
+  PWR_EnterStopMode,
+  PWR_ExitStopMode,
+  PWR_EnterOffMode,
+  PWR_ExitOffMode,
+#endif /* (CFG_LPM_STOP2_SUPPORTED == 1) */
 };
-
-/**
- * @brief Number of LPM drivers.
- *
- * This constant holds the number of entries in the UTIL_LPM_Driver array.
- */
-const uint32_t UTIL_LPM_Driver_num = sizeof(UTIL_LPM_Driver) / sizeof(UTIL_LPM_Driver_fp);
-
-/**
- * @brief Assertion to ensure at least one driver is registered in interface file.
- */
-static_assert(sizeof(UTIL_LPM_Driver) != 0, "at least one LPM driver is required");
-/* Check not too many drivers are registered in interface file */
-
-/**
- * @brief Assertion to ensure registered drivers are within boundaries.
- */
-static_assert((sizeof(UTIL_LPM_Driver) / sizeof(UTIL_LPM_Driver_fp)) <= UTIL_LPM_DRIVER_MAX_NUM,
-              "too many LPM drivers registered");
-
-/**
- * @brief Assertion to ensure drivers and associated enum type are aligned
- */
-static_assert((sizeof(UTIL_LPM_Driver) / sizeof(UTIL_LPM_Driver_fp)) == UTIL_LPM_NUM_MODES,
-              "UTIL_LPM_Mode_t enum not aligned with UTIL_LPM_Driver size");
 
 /* USER CODE BEGIN EC */
 
@@ -130,6 +107,7 @@ uint32_t backup_prio_SysTick_IRQn;
 uint32_t backup_prio_SVCall_IRQn;
 uint32_t backup_prio_PendSV_IRQn;
 static uint32_t boot_after_standby;
+static uint32_t sleep_mode_disabled;
 
 /* USER CODE BEGIN EV */
 
@@ -410,7 +388,7 @@ OPTIMIZED static void Exit_Stop_Standby_Mode(void)
 #endif /* (CFG_LPM_STANDBY_SUPPORTED == 1) || (CFG_LPM_STOP1_SUPPORTED == 1) || (CFG_LPM_STOP2_SUPPORTED == 1) */
 
 #if (CFG_LPM_STANDBY_SUPPORTED == 1)
-OPTIMIZED static void PWR_EnterOffMode( void )
+OPTIMIZED void PWR_EnterOffMode( void )
 {
   SYSTEM_DEBUG_SIGNAL_SET(LOW_POWER_STANDBY_MODE_ENTER);
 
@@ -495,10 +473,14 @@ OPTIMIZED static void PWR_EnterOffMode( void )
 
   /* USER CODE END PWR_EnterOffMode_2 */
 }
+#else /* (CFG_LPM_STANDBY_SUPPORTED == 1) */
+OPTIMIZED void PWR_EnterOffMode( void )
+{
+}
 #endif /* (CFG_LPM_STANDBY_SUPPORTED == 1) */
 
 #if (CFG_LPM_STANDBY_SUPPORTED == 1)
-OPTIMIZED static void PWR_ExitOffMode( void )
+OPTIMIZED void PWR_ExitOffMode( void )
 {
   SYSTEM_DEBUG_SIGNAL_SET(LOW_POWER_STANDBY_MODE_EXIT);
 
@@ -664,10 +646,14 @@ OPTIMIZED static void PWR_ExitOffMode( void )
 
   SYSTEM_DEBUG_SIGNAL_RESET(LOW_POWER_STANDBY_MODE_EXIT);
 }
+#else /* (CFG_LPM_STANDBY_SUPPORTED == 1) */
+OPTIMIZED void PWR_ExitOffMode( void )
+{
+}
 #endif /* (CFG_LPM_STANDBY_SUPPORTED == 1) */
 
 #if (CFG_LPM_STOP1_SUPPORTED == 1)
-OPTIMIZED static void PWR_EnterStopMode( void )
+OPTIMIZED void PWR_EnterStopMode( void )
 {
   SYSTEM_DEBUG_SIGNAL_SET(LOW_POWER_STOP_MODE_ENTER);
 
@@ -698,10 +684,14 @@ OPTIMIZED static void PWR_EnterStopMode( void )
 
   /* USER CODE END PWR_EnterStopMode_2 */
 }
+#else /* (CFG_LPM_STOP1_SUPPORTED == 1) */
+OPTIMIZED void PWR_EnterStopMode( void )
+{
+}
 #endif /* (CFG_LPM_STOP1_SUPPORTED == 1) */
 
 #if (CFG_LPM_STOP1_SUPPORTED == 1)
-OPTIMIZED static void PWR_ExitStopMode( void )
+OPTIMIZED void PWR_ExitStopMode( void )
 {
   SYSTEM_DEBUG_SIGNAL_SET(LOW_POWER_STOP_MODE_EXIT);
 
@@ -723,9 +713,13 @@ OPTIMIZED static void PWR_ExitStopMode( void )
 
   SYSTEM_DEBUG_SIGNAL_RESET(LOW_POWER_STOP_MODE_EXIT);
 }
+#else /* (CFG_LPM_STOP1_SUPPORTED == 1) */
+OPTIMIZED void PWR_ExitStopMode( void )
+{
+}
 #endif /* (CFG_LPM_STOP1_SUPPORTED == 1) */
 
-OPTIMIZED static void PWR_EnterSleepMode( void )
+OPTIMIZED void PWR_EnterSleepMode( void )
 {
   /* USER CODE BEGIN PWR_EnterSleepMode_1 */
 
@@ -734,17 +728,20 @@ OPTIMIZED static void PWR_EnterSleepMode( void )
   /* Notify the Link Layer platform layer the system will enter in WFI
    * and AHB5 clock may be turned of regarding the 2.4Ghz radio state
    */
-  LINKLAYER_PLAT_NotifyWFIEnter();
+  if (sleep_mode_disabled == 0)
+  {
+    LINKLAYER_PLAT_NotifyWFIEnter();
 
-  LL_LPM_EnableSleep();
-  __WFI();
+    LL_LPM_EnableSleep();
+    __WFI();
+  }
 
   /* USER CODE BEGIN PWR_EnterSleepMode_2 */
 
   /* USER CODE END PWR_EnterSleepMode_2 */
 }
 
-OPTIMIZED static void PWR_ExitSleepMode( void )
+OPTIMIZED void PWR_ExitSleepMode( void )
 {
   /* USER CODE BEGIN PWR_ExitSleepMode */
 
@@ -754,7 +751,27 @@ OPTIMIZED static void PWR_ExitSleepMode( void )
    * and AHB5 clock may be resynchronized as is may have been
    * turned of during low power mode entry.
    */
-  LINKLAYER_PLAT_NotifyWFIExit();
+  if (sleep_mode_disabled == 0)
+  {
+    LINKLAYER_PLAT_NotifyWFIExit();
+  }
+}
+
+void PWR_EnableSleepMode(void)
+{
+  UTILS_ENTER_CRITICAL_SECTION();
+  if (sleep_mode_disabled > 0)
+  {
+    sleep_mode_disabled--;
+  }
+  UTILS_EXIT_CRITICAL_SECTION();
+}
+
+void PWR_DisableSleepMode(void)
+{
+  UTILS_ENTER_CRITICAL_SECTION();
+  sleep_mode_disabled++;
+  UTILS_EXIT_CRITICAL_SECTION();
 }
 
 uint32_t is_boot_from_standby(void)
@@ -853,35 +870,6 @@ uint32_t LPM_is_wakeup_time_profiling_done(void)
 }
 #endif /* CFG_LPM_STANDBY_SUPPORTED */
 #endif /* CFG_LPM_WAKEUP_TIME_PROFILING */
-
-void LPM_IdleMode(uint32_t param)
-{
-  /* no low power action! */
-  /* USER CODE BEGIN LPM_IdleMode */
-  /* USER CODE END LPM_IdleMode */
-}
-
-void LPM_SleepMode(uint32_t param)
-{
-  PWR_EnterSleepMode();
-  PWR_ExitSleepMode();
-}
-
-#if (CFG_LPM_STOP1_SUPPORTED == 1)
-void LPM_Stop1Mode(uint32_t param)
-{
-  PWR_EnterStopMode();
-  PWR_ExitStopMode();
-}
-#endif
-
-#if (CFG_LPM_STANDBY_SUPPORTED == 1)
-void LPM_StandbyMode(uint32_t param)
-{
-  PWR_EnterOffMode();
-  PWR_ExitOffMode();
-}
-#endif
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 1 */

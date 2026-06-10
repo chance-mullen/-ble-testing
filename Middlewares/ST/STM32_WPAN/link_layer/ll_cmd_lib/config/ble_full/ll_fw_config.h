@@ -45,11 +45,12 @@
 /*Configurations of BLE will apply only when BLE is enabled*/
 
 /* Variant configuration */
-#define CFG_LL_BLE_PERIPHERAL_ONLY                      1
+#define CFG_LL_BLE_FULL                             1
+#define CFG_LL_BLE_INTERFACE_COMPATIBILITY          1
 
 /* Roles configurations */
 #ifndef SUPPORT_EXPLCT_OBSERVER_ROLE
-#define SUPPORT_EXPLCT_OBSERVER_ROLE                0 /* Enable\Disable Explicit observer role. Enable:1 - Disable:0 */
+#define SUPPORT_EXPLCT_OBSERVER_ROLE                1 /* Enable\Disable Explicit observer role. Enable:1 - Disable:0 */
 #endif /* SUPPORT_EXPLCT_OBSERVER_ROLE */
 
 #ifndef SUPPORT_EXPLCT_BROADCASTER_ROLE
@@ -57,7 +58,7 @@
 #endif /* SUPPORT_EXPLCT_BROADCASTER_ROLE */
 
 #ifndef SUPPORT_MASTER_CONNECTION
-#define SUPPORT_MASTER_CONNECTION                   0 /* Enable\Disable Master connection role. Enable:1 - Disable:0 */
+#define SUPPORT_MASTER_CONNECTION                   1 /* Enable\Disable Master connection role. Enable:1 - Disable:0 */
 #endif /* SUPPORT_MASTER_CONNECTION */
 
 #ifndef SUPPORT_SLAVE_CONNECTION
@@ -74,11 +75,11 @@
 #endif /* SUPPORT_PRIVACY */
 
 #ifndef SUPPORT_LE_EXTENDED_ADVERTISING
-#define SUPPORT_LE_EXTENDED_ADVERTISING             0 /* Enable\Disable Extended advertising feature. Enable:1 - Disable:0 */
+#define SUPPORT_LE_EXTENDED_ADVERTISING             1 /* Enable\Disable Extended advertising feature. Enable:1 - Disable:0 */
 #endif /* SUPPORT_LE_EXTENDED_ADVERTISING */
 
 #ifndef SUPPORT_LE_PERIODIC_ADVERTISING
-#define SUPPORT_LE_PERIODIC_ADVERTISING             0 /* Enable\Disable Periodic advertising feature. Enable:1 - Disable:0 */
+#define SUPPORT_LE_PERIODIC_ADVERTISING             1 /* Enable\Disable Periodic advertising feature. Enable:1 - Disable:0 */
 #endif /* SUPPORT_LE_PERIODIC_ADVERTISING */
 
 #ifndef SUPPORT_LE_POWER_CLASS_1
@@ -86,75 +87,112 @@
 #endif /* SUPPORT_LE_POWER_CLASS_1 */
 
 #ifndef SUPPORT_AOA_AOD
-#define SUPPORT_AOA_AOD                             0 /* Enable\Disable AOA_AOD feature. Enable:1 - Disable:0 */
+#define SUPPORT_AOA_AOD                             1 /* Enable\Disable AOA_AOD feature. Enable:1 - Disable:0 */
 #endif /* SUPPORT_AOA_AOD */
 
 #ifndef SUPPORT_PERIODIC_SYNC_TRANSFER
-#define SUPPORT_PERIODIC_SYNC_TRANSFER              0 /* Enable\Disable PAST feature. Enable:1 - Disable:0 */
+#define SUPPORT_PERIODIC_SYNC_TRANSFER              1 /* Enable\Disable PAST feature. Enable:1 - Disable:0 */
 #endif /* SUPPORT_PERIODIC_SYNC_TRANSFER */
 
 #ifndef SUPPORT_SLEEP_CLOCK_ACCURCY_UPDATES
-#define SUPPORT_SLEEP_CLOCK_ACCURCY_UPDATES         0 /* Enable\Disable Sleep Clock Accuracy Updates Feature. Enable:1 - Disable:0 */
+#define SUPPORT_SLEEP_CLOCK_ACCURCY_UPDATES         1 /* Enable\Disable Sleep Clock Accuracy Updates Feature. Enable:1 - Disable:0 */
 #endif /* SUPPORT_SLEEP_CLOCK_ACCURCY_UPDATES */
 
 #ifndef SUPPORT_CONNECTED_ISOCHRONOUS
+#if (defined(STM32WBA25xx) || defined(STM32WBA26xx)) && !defined(CFG_LL_BLE_FULL_INTERFACE)
 #define SUPPORT_CONNECTED_ISOCHRONOUS               0 /* Enable\Disable Connected Isochronous Channel Feature. Enable:1 - Disable:0 */
+#else 
+#define SUPPORT_CONNECTED_ISOCHRONOUS               1 /* Enable\Disable Connected Isochronous Channel Feature. Enable:1 - Disable:0 */
+#endif 
 #endif /* SUPPORT_CONNECTED_ISOCHRONOUS */
 
 #ifndef SUPPORT_BRD_ISOCHRONOUS
+#if (defined(STM32WBA25xx) || defined(STM32WBA26xx)) && !defined(CFG_LL_BLE_FULL_INTERFACE)
 #define SUPPORT_BRD_ISOCHRONOUS                     0 /* Enable\Disable Broadcast Isochronous Channel Feature. Enable:1 - Disable:0 */
+#else 
+#define SUPPORT_BRD_ISOCHRONOUS                     1 /* Enable\Disable Broadcast Isochronous Channel Feature. Enable:1 - Disable:0 */
+#endif 
 #endif /* SUPPORT_BRD_ISOCHRONOUS */
 
 #ifndef SUPPORT_SYNC_ISOCHRONOUS
+#if (defined(STM32WBA25xx) || defined(STM32WBA26xx)) && !defined(CFG_LL_BLE_FULL_INTERFACE)
 #define SUPPORT_SYNC_ISOCHRONOUS                    0 /* Enable\Disable Broadcast Isochronous Synchronizer Channel Feature. Enable:1 - Disable:0 */
+#else 
+#define SUPPORT_SYNC_ISOCHRONOUS                    1 /* Enable\Disable Broadcast Isochronous Synchronizer Channel Feature. Enable:1 - Disable:0 */
+#endif 
 #endif /* SUPPORT_SYNC_ISOCHRONOUS */
 
 #ifndef SUPPORT_LE_POWER_CONTROL
-#define SUPPORT_LE_POWER_CONTROL                    0 /* Enable\Disable LE Power Control Feature. Enable:1 - Disable:0 */
+#define SUPPORT_LE_POWER_CONTROL                    1 /* Enable\Disable LE Power Control Feature. Enable:1 - Disable:0 */
 #endif /* SUPPORT_LE_POWER_CONTROL */
 
 #ifndef SUPPORT_CHANNEL_CLASSIFICATION
-#define SUPPORT_CHANNEL_CLASSIFICATION              0
+#define SUPPORT_CHANNEL_CLASSIFICATION              1
 #endif /* SUPPORT_CHANNEL_CLASSIFICATION */
 
 #ifndef SUPPORT_PERIODIC_ADV_ADI
-#define SUPPORT_PERIODIC_ADV_ADI                    0
+#define SUPPORT_PERIODIC_ADV_ADI                    1
 #endif /* SUPPORT_PERIODIC_ADV_ADI */
 
 #ifndef SUPPORT_LE_ENHANCED_CONN_UPDATE
-#define SUPPORT_LE_ENHANCED_CONN_UPDATE             0
+#define SUPPORT_LE_ENHANCED_CONN_UPDATE             1
 #endif /* SUPPORT_LE_ENHANCED_CONN_UPDATE */
 
 #ifndef SUPPORT_CSSA
-#define SUPPORT_CSSA                                0 /* Enable\Disable Coding Selection Scheme on Advertising Feature. Enable:1 - Disable:0 */
+#define SUPPORT_CSSA                                1 /* Enable\Disable Coding Selection Scheme on Advertising Feature. Enable:1 - Disable:0 */
 #endif /* SUPPORT_CSSA */
 
 #ifndef SUPPORT_LE_PAWR_ADVERTISER_ROLE
+#if defined(STM32WBA25xx) || defined(STM32WBA26xx) || defined(CFG_LL_BLE_FULL_INTERFACE)
+#define SUPPORT_LE_PAWR_ADVERTISER_ROLE             1 /* Enable\Disable PAwR Advertiser role. Enable:1 - Disable:0 */
+#else
 #define SUPPORT_LE_PAWR_ADVERTISER_ROLE             0 /* Enable\Disable PAwR Advertiser role. Enable:1 - Disable:0 */
+#endif 
 #endif /* SUPPORT_LE_PAWR_ADVERTISER_ROLE */
 
 #ifndef SUPPORT_LE_PAWR_SYNC_ROLE
+#if defined(STM32WBA25xx) || defined(STM32WBA26xx) || defined(CFG_LL_BLE_FULL_INTERFACE)
+#define SUPPORT_LE_PAWR_SYNC_ROLE                   1 /* Enable\Disable PAwR Synchronizer role. Enable:1 - Disable:0 */
+#else
 #define SUPPORT_LE_PAWR_SYNC_ROLE                   0 /* Enable\Disable PAwR Synchronizer role. Enable:1 - Disable:0 */
+#endif 
 #endif /* SUPPORT_LE_PAWR_SYNC_ROLE */
 
+
 #ifndef SUPPORT_CHANNEL_SOUNDING
-#define SUPPORT_CHANNEL_SOUNDING                                        0 /* Enable\Disable Channel Sounding Feature.   Enable:1 - Disable:0 */
-#endif /* SUPPORT_CHANNEL_SOUNDING */
- 
+#if defined(CFG_LL_BLE_FULL_INTERFACE)
+#define SUPPORT_CHANNEL_SOUNDING              1 /* Channel Sounding Feature.   Enable:1 - Disable:0 */
+#else
+#define SUPPORT_CHANNEL_SOUNDING              0 /* Channel Sounding Feature.   Enable:1 - Disable:0 */
+#endif
+#endif
+
 #ifndef SUPPORT_FRAME_SPACE_UPDATE
-#define SUPPORT_FRAME_SPACE_UPDATE                                      0 /* Enable\Disable Frame Space Update Feature. Enable:1 - Disable:0 */
+#if defined(STM32WBA25xx) || defined(STM32WBA26xx) || defined(CFG_LL_BLE_FULL_INTERFACE)
+#define SUPPORT_FRAME_SPACE_UPDATE									1 /* Enable\Disable Frame Space Update Feature. Enable:1 - Disable:0 */
+#else
+#define SUPPORT_FRAME_SPACE_UPDATE									0 /* Enable\Disable Frame Space Update Feature. Enable:1 - Disable:0 */
+#endif 
 #endif /* SUPPORT_FRAME_SPACE_UPDATE */
  
 #ifndef SUPPORT_EXT_FEATURE_SET
-#define SUPPORT_EXT_FEATURE_SET                                         0 /* Enable\Disable Extended Feature Set Exchange. Enable:1 - Disable:0 */
+#if defined(STM32WBA25xx) || defined(STM32WBA26xx) || defined(CFG_LL_BLE_FULL_INTERFACE)
+#define SUPPORT_EXT_FEATURE_SET                     1 /* Enable\Disable Extended Feature Set Exchange. Enable:1 - Disable:0 */
+#else
+#define SUPPORT_EXT_FEATURE_SET                     0 /* Enable\Disable Extended Feature Set Exchange. Enable:1 - Disable:0 */
+#endif 
 #endif /* SUPPORT_EXT_FEATURE_SET */
  
 #ifndef SUPPORT_ISO_UNSEG_MODE
-#define SUPPORT_ISO_UNSEG_MODE                                          0 /* Enable\Disable Unsegmented Mode for Framed ISO PDUs. Enable: 1 - Disable: 0*/
+#define SUPPORT_ISO_UNSEG_MODE              				0 /* Enable\Disable Unsegmented Mode for Framed ISO PDUs. Enable: 1 - Disable: 0*/
 #endif /* SUPPORT_ISO_UNSEG_MODE */
  
 #ifndef SUPPORT_LE_ADVERTISERS_MONITORING
-#define SUPPORT_LE_ADVERTISERS_MONITORING                               0 /* Enable\Disable Advertisers Monitoring Feature. Enable:1 - Disable:0 */
+#if defined(STM32WBA25xx) || defined(STM32WBA26xx) || defined(CFG_LL_BLE_FULL_INTERFACE)
+#define SUPPORT_LE_ADVERTISERS_MONITORING       		1 /* Enable\Disable Advertisers Monitoring Feature. Enable:1 - Disable:0 */
+#else
+#define SUPPORT_LE_ADVERTISERS_MONITORING           0 /* Enable\Disable Advertisers Monitoring Feature. Enable:1 - Disable:0 */
+#endif 
 #endif /* SUPPORT_LE_ADVERTISERS_MONITORING */
 
 /* Capabilities configurations */
@@ -193,7 +231,7 @@
 #endif /* CHECK_ANY_MISSED_EVENT_ON_DEEP_SLEEP_EXIT */
 
 #ifndef SUPPORT_AUTONOMOUS_POWER_CONTROL_REQ
-#define SUPPORT_AUTONOMOUS_POWER_CONTROL_REQ        0
+#define SUPPORT_AUTONOMOUS_POWER_CONTROL_REQ        1
 #endif /* SUPPORT_AUTONOMOUS_POWER_CONTROL_REQ */
 
 #ifndef SUPPORT_PROFILE
@@ -201,7 +239,7 @@
 #endif /* SUPPORT_PROFILE */
 
 #ifndef LL_BASIC
-#define LL_BASIC                                    1
+#define LL_BASIC  0
 #endif /* LL_BASIC */
 
 /*************************** MAC Configuration *************************************/

@@ -56,7 +56,7 @@ Core/Src/app_entry.o: ../Core/Src/app_entry.c ../Core/Inc/app_common.h \
  ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/common_types.h \
  ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/_40nm_reg_files/DWC_ble154combo.h \
  ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/bsp.h \
- ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/config/ble_peripheral_only/ll_fw_config.h \
+ ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/config/ble_full/ll_fw_config.h \
  ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/mem_intf.h \
  ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/os_wrapper.h \
  ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/pta.h \
@@ -74,8 +74,7 @@ Core/Src/app_entry.o: ../Core/Src/app_entry.c ../Core/Inc/app_common.h \
  ../Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_ll_tim.h \
  ../Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_ll_dma.h \
  ../Core/Inc/app_entry.h ../Core/Inc/stm32_rtos.h \
- ../Utilities/sequencer/stm32_seq.h ../Utilities/lpm/tiny_lpm/stm32_lpm.h \
- ../Utilities/tim_serv/stm32_timer.h \
+ ../Utilities/sequencer/stm32_seq.h ../Utilities/tim_serv/stm32_timer.h \
  ../Projects/Common/WPAN/Modules/MemoryManager/advanced_memory_manager.h \
  ../Projects/Common/WPAN/Modules/stm_list.h \
  ../Middlewares/ST/STM32_WPAN/stm32_wpan_common.h \
@@ -91,8 +90,7 @@ Core/Src/app_entry.o: ../Core/Src/app_entry.c ../Core/Inc/app_common.h \
  ../System/Config/common_wpan_conf.h \
  ../Utilities/trace/adv_trace/stm32_adv_trace.h \
  ../Projects/Common/WPAN/Modules/pka_ctrl.h \
- ../Projects/Common/WPAN/Modules/utilities_common.h \
- ../System/Interfaces/stm32_lpm_if.h
+ ../Projects/Common/WPAN/Modules/utilities_common.h
 ../Core/Inc/app_common.h:
 ../Core/Inc/app_conf.h:
 ../Projects/Common/WPAN/Interfaces/hw_if.h:
@@ -155,7 +153,7 @@ Core/Src/app_entry.o: ../Core/Src/app_entry.c ../Core/Inc/app_common.h \
 ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/common_types.h:
 ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/_40nm_reg_files/DWC_ble154combo.h:
 ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/bsp.h:
-../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/config/ble_peripheral_only/ll_fw_config.h:
+../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/config/ble_full/ll_fw_config.h:
 ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/mem_intf.h:
 ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/os_wrapper.h:
 ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/pta.h:
@@ -177,7 +175,6 @@ Core/Src/app_entry.o: ../Core/Src/app_entry.c ../Core/Inc/app_common.h \
 ../Core/Inc/app_entry.h:
 ../Core/Inc/stm32_rtos.h:
 ../Utilities/sequencer/stm32_seq.h:
-../Utilities/lpm/tiny_lpm/stm32_lpm.h:
 ../Utilities/tim_serv/stm32_timer.h:
 ../Projects/Common/WPAN/Modules/MemoryManager/advanced_memory_manager.h:
 ../Projects/Common/WPAN/Modules/stm_list.h:
@@ -196,4 +193,3 @@ Core/Src/app_entry.o: ../Core/Src/app_entry.c ../Core/Inc/app_common.h \
 ../Utilities/trace/adv_trace/stm32_adv_trace.h:
 ../Projects/Common/WPAN/Modules/pka_ctrl.h:
 ../Projects/Common/WPAN/Modules/utilities_common.h:
-../System/Interfaces/stm32_lpm_if.h:

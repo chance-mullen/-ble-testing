@@ -37,6 +37,8 @@
 #include "stm_list.h"
 #include "advanced_memory_manager.h"
 #include "blestack.h"
+#include "rx_service.h"
+#include "rx_service_app.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 
@@ -105,6 +107,7 @@ typedef struct
   /* Security requirements of the host */
   SecurityParams_t bleSecurityParam;
 
+  APP_BLE_ConnStatus_t Device_Connection_Status;
   /* USER CODE BEGIN PTD_1 */
 
   /* USER CODE END PTD_1 */
@@ -150,8 +153,16 @@ static uint8_t a_BLE_CfgIrValue[16];
 /* Encryption root key used to derive LTK(Legacy) and CSRK */
 static uint8_t a_BLE_CfgErValue[16];
 static BleApplicationContext_t bleAppContext;
+RX_SERVICE_APP_ConnHandleNotEvt_t RX_SERVICEHandleNotification;
 
 static char a_GapDeviceName[] = {  'b', 'l', 'e', '-', 'p', 'o', 'w', 'e', 'r', '-', 't', 'e', 's', 't', 'i', 'n', 'g' }; /* Gap Device Name */
+
+/* Advertising Data */
+uint8_t a_AdvData[23] =
+{
+  18, AD_TYPE_COMPLETE_LOCAL_NAME, 'b', 'l', 'e', '-', 'p', 'o', 'w', 'e', 'r', '-', 't', 'e', 's', 't', 'i', 'n', 'g',  /* Complete name */
+  3, AD_TYPE_APPEARANCE, 0x00, 0xC1 /* SPORTS_WATCH_APPEARANCE */,
+};
 
 static AMM_VirtualMemoryCallbackFunction_t BLE_EVENTS_ResumeFlowProcessCb;
 
@@ -183,6 +194,8 @@ static void Ble_Hci_Gap_Gatt_Init(void);
 static const uint8_t* BleGenerateBdAddress(void);
 static const uint8_t* BleGenerateIRValue(void);
 static const uint8_t* BleGenerateERValue(void);
+static void gap_cmd_resp_wait(void);
+static void gap_cmd_resp_release(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -232,6 +245,27 @@ void APP_BLE_Init(void)
 
     /* Initialization of the BLE Services */
     SVCCTL_Init();
+
+    /* Initialization of the BLE App Context */
+    bleAppContext.Device_Connection_Status = APP_BLE_IDLE;
+    bleAppContext.connectionHandle = 0xFFFF;
+
+    /* From here, all initialization are BLE application specific */
+
+    /* USER CODE BEGIN APP_BLE_Init_4 */
+
+    /* USER CODE END APP_BLE_Init_4 */
+
+    /* Initialize Services and Characteristics. */
+    LOG_INFO_APP("\n");
+    LOG_INFO_APP("Services and Characteristics creation\n");
+    RX_SERVICE_APP_Init();
+    LOG_INFO_APP("End of Services and Characteristics creation\n");
+    LOG_INFO_APP("\n");
+
+    /* USER CODE BEGIN APP_BLE_Init_3 */
+    APP_BLE_Procedure_Gap_Peripheral(PROC_GAP_PERIPH_ADVERTISE_START_LP);
+    /* USER CODE END APP_BLE_Init_3 */
 
   }
   /* USER CODE BEGIN APP_BLE_Init_2 */
@@ -296,11 +330,30 @@ SVCCTL_UserEvtFlowStatus_t SVCCTL_App_Notification(void *p_Pckt)
     {
       hci_disconnection_complete_event_rp0 *p_disconnection_complete_event;
       p_disconnection_complete_event = (hci_disconnection_complete_event_rp0 *) p_event_pckt->data;
-      UNUSED(p_disconnection_complete_event);
+      if (p_disconnection_complete_event->Connection_Handle == bleAppContext.connectionHandle)
+      {
+        bleAppContext.connectionHandle = 0xFFFF;
+        bleAppContext.Device_Connection_Status = APP_BLE_IDLE;
+        LOG_INFO_APP(">>== HCI_DISCONNECTION_COMPLETE_EVT_CODE\n");
+        LOG_INFO_APP("     - Connection Handle:   0x%04X\n     - Reason:    0x%02X\n",
+                    p_disconnection_complete_event->Connection_Handle,
+                    p_disconnection_complete_event->Reason);
+
+        /* USER CODE BEGIN EVT_DISCONN_COMPLETE_2 */
+
+        /* USER CODE END EVT_DISCONN_COMPLETE_2 */
+      }
+      gap_cmd_resp_release();
 
       /* USER CODE BEGIN EVT_DISCONN_COMPLETE_1 */
 
       /* USER CODE END EVT_DISCONN_COMPLETE_1 */
+      RX_SERVICEHandleNotification.EvtOpcode = RX_SERVICE_DISCON_HANDLE_EVT;
+      RX_SERVICEHandleNotification.ConnectionHandle = p_disconnection_complete_event->Connection_Handle;
+      RX_SERVICE_APP_EvtRx(&RX_SERVICEHandleNotification);
+      /* USER CODE BEGIN EVT_DISCONN_COMPLETE */
+
+      /* USER CODE END EVT_DISCONN_COMPLETE */
       break; /* HCI_DISCONNECTION_COMPLETE_EVT_CODE */
     }
     case HCI_HARDWARE_ERROR_EVT_CODE:
@@ -326,8 +379,18 @@ SVCCTL_UserEvtFlowStatus_t SVCCTL_App_Notification(void *p_Pckt)
       {
         case HCI_LE_CONNECTION_UPDATE_COMPLETE_SUBEVT_CODE:
         {
+          uint32_t conn_interval_us = 0;
           hci_le_connection_update_complete_event_rp0 *p_conn_update_complete;
           p_conn_update_complete = (hci_le_connection_update_complete_event_rp0 *) p_meta_evt->data;
+          conn_interval_us = p_conn_update_complete->Conn_Interval * 1250;
+          LOG_INFO_APP(">>== HCI_LE_CONNECTION_UPDATE_COMPLETE_SUBEVT_CODE\n");
+          LOG_INFO_APP("     - Connection Interval:   %d.%02d ms\n     - Connection latency:    %d\n     - Supervision Timeout:   %d ms\n     - Status:                0x%02X\n",
+                       conn_interval_us / 1000,
+                       (conn_interval_us%1000) / 10,
+                       p_conn_update_complete->Conn_Latency,
+                       p_conn_update_complete->Supervision_Timeout*10,
+                       p_conn_update_complete->Status);
+          UNUSED(conn_interval_us);
           UNUSED(p_conn_update_complete);
 
           /* USER CODE BEGIN EVT_LE_CONN_UPDATE_COMPLETE */
@@ -341,6 +404,8 @@ SVCCTL_UserEvtFlowStatus_t SVCCTL_App_Notification(void *p_Pckt)
           p_le_phy_update_complete = (hci_le_phy_update_complete_event_rp0*)p_meta_evt->data;
           UNUSED(p_le_phy_update_complete);
 
+          gap_cmd_resp_release();
+
           /* USER CODE BEGIN EVT_LE_PHY_UPDATE_COMPLETE */
 
           /* USER CODE END EVT_LE_PHY_UPDATE_COMPLETE */
@@ -348,9 +413,42 @@ SVCCTL_UserEvtFlowStatus_t SVCCTL_App_Notification(void *p_Pckt)
         }
         case HCI_LE_ENHANCED_CONNECTION_COMPLETE_SUBEVT_CODE:
         {
+          uint32_t conn_interval_us = 0;
           hci_le_enhanced_connection_complete_event_rp0 *p_enhanced_conn_complete;
           p_enhanced_conn_complete = (hci_le_enhanced_connection_complete_event_rp0 *) p_meta_evt->data;
-          UNUSED(p_enhanced_conn_complete);
+          conn_interval_us = p_enhanced_conn_complete->Conn_Interval * 1250;
+          LOG_INFO_APP(">>== HCI_LE_ENHANCED_CONNECTION_COMPLETE_SUBEVT_CODE - Connection handle: 0x%04X\n", p_enhanced_conn_complete->Connection_Handle);
+          LOG_INFO_APP("     - Connection established with @:%02x:%02x:%02x:%02x:%02x:%02x\n",
+                      p_enhanced_conn_complete->Peer_Address[5],
+                      p_enhanced_conn_complete->Peer_Address[4],
+                      p_enhanced_conn_complete->Peer_Address[3],
+                      p_enhanced_conn_complete->Peer_Address[2],
+                      p_enhanced_conn_complete->Peer_Address[1],
+                      p_enhanced_conn_complete->Peer_Address[0]);
+          LOG_INFO_APP("     - Connection Interval:   %d.%02d ms\n     - Connection latency:    %d\n     - Supervision Timeout:   %d ms\n     - Status:               0x%02X\n",
+                      conn_interval_us / 1000,
+                      (conn_interval_us%1000) / 10,
+                      p_enhanced_conn_complete->Conn_Latency,
+                      p_enhanced_conn_complete->Supervision_Timeout * 10,
+                      p_enhanced_conn_complete->Status
+                     );
+          UNUSED(conn_interval_us);
+
+          if (bleAppContext.Device_Connection_Status == APP_BLE_LP_CONNECTING)
+          {
+            /* Connection as client */
+            bleAppContext.Device_Connection_Status = APP_BLE_CONNECTED_CLIENT;
+          }
+          else
+          {
+            /* Connection as server */
+            bleAppContext.Device_Connection_Status = APP_BLE_CONNECTED_SERVER;
+          }
+          bleAppContext.connectionHandle = p_enhanced_conn_complete->Connection_Handle;
+
+          RX_SERVICEHandleNotification.EvtOpcode = RX_SERVICE_CONN_HANDLE_EVT;
+          RX_SERVICEHandleNotification.ConnectionHandle = p_enhanced_conn_complete->Connection_Handle;
+          RX_SERVICE_APP_EvtRx(&RX_SERVICEHandleNotification);
           /* USER CODE BEGIN HCI_EVT_LE_ENHANCED_CONN_COMPLETE */
 
           /* USER CODE END HCI_EVT_LE_ENHANCED_CONN_COMPLETE */
@@ -358,9 +456,42 @@ SVCCTL_UserEvtFlowStatus_t SVCCTL_App_Notification(void *p_Pckt)
         }
         case HCI_LE_CONNECTION_COMPLETE_SUBEVT_CODE:
         {
+          uint32_t conn_interval_us = 0;
           hci_le_connection_complete_event_rp0 *p_conn_complete;
           p_conn_complete = (hci_le_connection_complete_event_rp0 *) p_meta_evt->data;
-          UNUSED(p_conn_complete);
+          conn_interval_us = p_conn_complete->Conn_Interval * 1250;
+          LOG_INFO_APP(">>== HCI_LE_CONNECTION_COMPLETE_SUBEVT_CODE - Connection handle: 0x%04X\n", p_conn_complete->Connection_Handle);
+          LOG_INFO_APP("     - Connection established with @:%02x:%02x:%02x:%02x:%02x:%02x\n",
+                      p_conn_complete->Peer_Address[5],
+                      p_conn_complete->Peer_Address[4],
+                      p_conn_complete->Peer_Address[3],
+                      p_conn_complete->Peer_Address[2],
+                      p_conn_complete->Peer_Address[1],
+                      p_conn_complete->Peer_Address[0]);
+          LOG_INFO_APP("     - Connection Interval:   %d.%02d ms\n     - Connection latency:    %d\n     - Supervision Timeout:   %d ms\n     - Status:               0x%02X\n",
+                      conn_interval_us / 1000,
+                      (conn_interval_us%1000) / 10,
+                      p_conn_complete->Conn_Latency,
+                      p_conn_complete->Supervision_Timeout * 10,
+                      p_conn_complete->Status
+                     );
+          UNUSED(conn_interval_us);
+
+          if (bleAppContext.Device_Connection_Status == APP_BLE_LP_CONNECTING)
+          {
+            /* Connection as client */
+            bleAppContext.Device_Connection_Status = APP_BLE_CONNECTED_CLIENT;
+          }
+          else
+          {
+            /* Connection as server */
+            bleAppContext.Device_Connection_Status = APP_BLE_CONNECTED_SERVER;
+          }
+          bleAppContext.connectionHandle = p_conn_complete->Connection_Handle;
+
+          RX_SERVICEHandleNotification.EvtOpcode = RX_SERVICE_CONN_HANDLE_EVT;
+          RX_SERVICEHandleNotification.ConnectionHandle = p_conn_complete->Connection_Handle;
+          RX_SERVICE_APP_EvtRx(&RX_SERVICEHandleNotification);
           /* USER CODE BEGIN HCI_EVT_LE_CONN_COMPLETE */
 
           /* USER CODE END HCI_EVT_LE_CONN_COMPLETE */
@@ -396,6 +527,16 @@ SVCCTL_UserEvtFlowStatus_t SVCCTL_App_Notification(void *p_Pckt)
         /* USER CODE BEGIN ECODE */
 
         /* USER CODE END ECODE */
+        case ACI_L2CAP_CONNECTION_UPDATE_RESP_VSEVT_CODE:
+        {
+          aci_l2cap_connection_update_resp_event_rp0 *p_l2cap_conn_update_resp;
+          p_l2cap_conn_update_resp = (aci_l2cap_connection_update_resp_event_rp0 *) p_blecore_evt->data;
+          UNUSED(p_l2cap_conn_update_resp);
+          /* USER CODE BEGIN EVT_L2CAP_CONNECTION_UPDATE_RESP */
+
+          /* USER CODE END EVT_L2CAP_CONNECTION_UPDATE_RESP */
+          break;
+        }
         case ACI_GAP_PROC_COMPLETE_VSEVT_CODE:
         {
           aci_gap_proc_complete_event_rp0 *p_gap_proc_complete;
@@ -437,6 +578,105 @@ SVCCTL_UserEvtFlowStatus_t SVCCTL_App_Notification(void *p_Pckt)
           /* USER CODE BEGIN ACI_GAP_PASS_KEY_REQ_VSEVT_CODE */
 
           /* USER CODE END ACI_GAP_PASS_KEY_REQ_VSEVT_CODE */
+          break;
+        }
+        case ACI_GAP_NUMERIC_COMPARISON_VALUE_VSEVT_CODE:
+        {
+          uint8_t confirm_value;
+          LOG_INFO_APP(">>== ACI_GAP_NUMERIC_COMPARISON_VALUE_VSEVT_CODE\n");
+          LOG_INFO_APP("     - numeric_value = %ld\n",
+                      ((aci_gap_numeric_comparison_value_event_rp0 *)(p_blecore_evt->data))->Numeric_Value);
+          LOG_INFO_APP("     - Hex_value = %lx\n",
+                      ((aci_gap_numeric_comparison_value_event_rp0 *)(p_blecore_evt->data))->Numeric_Value);
+
+          /* Set confirm value to 1(YES) */
+          confirm_value = 1;
+          /* USER CODE BEGIN ACI_GAP_NUMERIC_COMPARISON_VALUE_VSEVT_CODE_0 */
+
+          /* USER CODE END ACI_GAP_NUMERIC_COMPARISON_VALUE_VSEVT_CODE_0 */
+
+          ret = aci_gap_numeric_comparison_value_confirm_yesno(bleAppContext.connectionHandle, confirm_value);
+          if (ret != BLE_STATUS_SUCCESS)
+          {
+            LOG_INFO_APP("==>> aci_gap_numeric_comparison_value_confirm_yesno : Fail, reason: 0x%02X\n", ret);
+          }
+          else
+          {
+            LOG_INFO_APP("==>> aci_gap_numeric_comparison_value_confirm_yesno : Success\n");
+          }
+          /* USER CODE BEGIN ACI_GAP_NUMERIC_COMPARISON_VALUE_VSEVT_CODE */
+
+          /* USER CODE END ACI_GAP_NUMERIC_COMPARISON_VALUE_VSEVT_CODE */
+          break;
+        }
+        case ACI_GAP_PAIRING_COMPLETE_VSEVT_CODE:
+        {
+          LOG_INFO_APP(">>== ACI_GAP_PAIRING_COMPLETE_VSEVT_CODE\n");
+          aci_gap_pairing_complete_event_rp0 *p_pairing_complete;
+          p_pairing_complete = (aci_gap_pairing_complete_event_rp0*)p_blecore_evt->data;
+
+          if (p_pairing_complete->Status != 0)
+          {
+            LOG_INFO_APP("     - Pairing KO\n     - Status: 0x%02X\n     - Reason: 0x%02X\n",
+                         p_pairing_complete->Status, p_pairing_complete->Reason);
+          }
+          else
+          {
+            LOG_INFO_APP("     - Pairing Success\n");
+          }
+          LOG_INFO_APP("\n");
+
+          /* USER CODE BEGIN ACI_GAP_PAIRING_COMPLETE_VSEVT_CODE */
+
+          /* USER CODE END ACI_GAP_PAIRING_COMPLETE_VSEVT_CODE */
+          break;
+        }
+        case ACI_GATT_INDICATION_VSEVT_CODE:
+        {
+          aci_gatt_indication_event_rp0 *p_gatt_indication_event;
+          LOG_INFO_APP(">>== ACI_GATT_INDICATION_VSEVT_CODE\n");
+
+          p_gatt_indication_event = (aci_gatt_indication_event_rp0*)p_blecore_evt->data;
+
+          /* USER CODE BEGIN ACI_GATT_INDICATION_VSEVT_CODE_0 */
+
+          /* USER CODE END ACI_GATT_INDICATION_VSEVT_CODE_0 */
+
+          ret = aci_gatt_confirm_indication(p_gatt_indication_event->Connection_Handle);
+          if (ret != BLE_STATUS_SUCCESS)
+          {
+            LOG_INFO_APP("  Fail   : aci_gatt_confirm_indication command, result: 0x%02X\n", ret);
+          }
+          else
+          {
+            LOG_INFO_APP("  Success: aci_gatt_confirm_indication command\n");
+          }
+          /* USER CODE BEGIN ACI_GATT_INDICATION_VSEVT_CODE_1 */
+
+          /* USER CODE END ACI_GATT_INDICATION_VSEVT_CODE_1 */
+          break;
+        }
+        case ACI_GAP_BOND_LOST_VSEVT_CODE:
+        {
+          uint16_t conn_hdl;
+
+          LOG_INFO_APP(">>== ACI_GAP_BOND_LOST_EVENT\n");
+          conn_hdl = bleAppContext.connectionHandle;
+          /* USER CODE BEGIN ACI_GAP_BOND_LOST_VSEVT_CODE_0 */
+
+          /* USER CODE END ACI_GAP_BOND_LOST_VSEVT_CODE_0 */
+          ret = aci_gap_allow_rebond(conn_hdl);
+          if (ret != BLE_STATUS_SUCCESS)
+          {
+            LOG_INFO_APP("==>> aci_gap_allow_rebond : Fail, reason: 0x%02X\n", ret);
+          }
+          else
+          {
+            LOG_INFO_APP("==>> aci_gap_allow_rebond : Success\n");
+          }
+          /* USER CODE BEGIN ACI_GAP_BOND_LOST_VSEVT_CODE */
+
+          /* USER CODE END ACI_GAP_BOND_LOST_VSEVT_CODE */
           break;
         }
         case ACI_WARNING_VSEVT_CODE:
@@ -488,6 +728,11 @@ SVCCTL_UserEvtFlowStatus_t SVCCTL_App_Notification(void *p_Pckt)
   return (SVCCTL_UserEvtFlowEnable);
 }
 
+APP_BLE_ConnStatus_t APP_BLE_Get_Server_Connection_Status(void)
+{
+  return bleAppContext.Device_Connection_Status;
+}
+
 void Ble_UserEvtRx( void)
 {
   SVCCTL_UserEvtFlowStatus_t svctl_return_status;
@@ -514,6 +759,295 @@ void Ble_UserEvtRx( void)
   /* Trigger BLE Host stack to process */
   BleStackCB_Process();
 
+}
+
+void APP_BLE_Procedure_Gap_General(ProcGapGeneralId_t ProcGapGeneralId)
+{
+  tBleStatus status;
+
+  /* USER CODE BEGIN Procedure_Gap_General_1 */
+
+  /* USER CODE END Procedure_Gap_General_1 */
+
+  switch(ProcGapGeneralId)
+  {
+    case PROC_GAP_GEN_PHY_TOGGLE:
+    {
+      uint8_t phy_tx = 0U, phy_rx = 0U;
+
+      status = hci_le_read_phy(bleAppContext.connectionHandle, &phy_tx, &phy_rx);
+
+      if (status != BLE_STATUS_SUCCESS)
+      {
+        LOG_INFO_APP("hci_le_read_phy failure: reason=0x%02X\n",status);
+      }
+      else
+      {
+        LOG_INFO_APP("==>> hci_le_read_phy - Success\n");
+        LOG_INFO_APP("==>> PHY Param  TX= %d, RX= %d\n", phy_tx, phy_rx);
+        if ((phy_tx == HCI_TX_PHY_LE_2M) && (phy_rx == HCI_RX_PHY_LE_2M))
+        {
+          LOG_INFO_APP("==>> hci_le_set_phy PHY Param  TX= %d, RX= %d - ", HCI_TX_PHY_LE_1M, HCI_RX_PHY_LE_1M);
+          status = hci_le_set_phy(bleAppContext.connectionHandle, 0, HCI_TX_PHYS_LE_1M_PREF, HCI_RX_PHYS_LE_1M_PREF, 0);
+          if (status != BLE_STATUS_SUCCESS)
+          {
+            LOG_INFO_APP("Fail\n");
+          }
+          else
+          {
+            LOG_INFO_APP("Success\n");
+            gap_cmd_resp_wait();/* waiting for HCI_LE_PHY_UPDATE_COMPLETE_SUBEVT_CODE */
+          }
+        }
+        else
+        {
+          LOG_INFO_APP("==>> hci_le_set_phy PHY Param  TX= %d, RX= %d - ", HCI_TX_PHYS_LE_2M_PREF, HCI_RX_PHYS_LE_2M_PREF);
+          status = hci_le_set_phy(bleAppContext.connectionHandle, 0, HCI_TX_PHYS_LE_2M_PREF, HCI_RX_PHYS_LE_2M_PREF, 0);
+          if (status != BLE_STATUS_SUCCESS)
+          {
+            LOG_INFO_APP("Fail\n");
+          }
+          else
+          {
+            LOG_INFO_APP("Success\n");
+            gap_cmd_resp_wait();/* waiting for HCI_LE_PHY_UPDATE_COMPLETE_SUBEVT_CODE */
+          }
+        }
+      }
+      break;
+    }/* PROC_GAP_GEN_PHY_TOGGLE */
+    case PROC_GAP_GEN_CONN_TERMINATE:
+    {
+      status = aci_gap_terminate(bleAppContext.connectionHandle, HCI_REMOTE_USER_TERMINATED_CONNECTION_ERR_CODE);
+      if (status != BLE_STATUS_SUCCESS)
+      {
+         LOG_INFO_APP("aci_gap_terminate failure: reason=0x%02X\n", status);
+      }
+      else
+      {
+        LOG_INFO_APP("==>> aci_gap_terminate : Success\n");
+        gap_cmd_resp_wait();/* waiting for HCI_DISCONNECTION_COMPLETE_EVT_CODE */
+      }
+      break;
+    }/* PROC_GAP_GEN_CONN_TERMINATE */
+
+    /* USER CODE BEGIN GAP_GENERAL */
+
+    /* USER CODE END GAP_GENERAL */
+    default:
+      break;
+  }
+
+  /* USER CODE BEGIN Procedure_Gap_General_2 */
+
+  /* USER CODE END Procedure_Gap_General_2 */
+  return;
+}
+
+void APP_BLE_Procedure_Gap_Peripheral(ProcGapPeripheralId_t ProcGapPeripheralId)
+{
+  tBleStatus status;
+  uint32_t paramA = 0U;
+  uint32_t paramB = 0U;
+  uint32_t paramC = 0U;
+  uint32_t paramD = 0U;
+
+  /* USER CODE BEGIN Procedure_Gap_Peripheral_1 */
+
+  /* USER CODE END Procedure_Gap_Peripheral_1 */
+
+  /* First set parameters before calling ACI APIs, only if needed */
+  switch(ProcGapPeripheralId)
+  {
+    case PROC_GAP_PERIPH_ADVERTISE_START_FAST:
+    {
+      paramA = ADV_INT_MS(ADV_INTERVAL_MIN);
+      paramB = ADV_INT_MS(ADV_INTERVAL_MAX);
+      paramC = APP_BLE_ADV_FAST;
+      paramD = ADV_IND;
+
+      break;
+    }
+    case PROC_GAP_PERIPH_ADVERTISE_NON_CONN_START_FAST:
+    {
+      paramA = ADV_INT_MS(ADV_INTERVAL_MIN);
+      paramB = ADV_INT_MS(ADV_INTERVAL_MAX);
+      paramC = APP_BLE_ADV_NON_CONN_FAST;
+      paramD = ADV_NONCONN_IND;
+
+      break;
+    }
+    case PROC_GAP_PERIPH_ADVERTISE_START_LP:
+    {
+      paramA = ADV_INT_MS(ADV_LP_INTERVAL_MIN);
+      paramB = ADV_INT_MS(ADV_LP_INTERVAL_MAX);
+      paramC = APP_BLE_ADV_LP;
+      paramD = ADV_IND;
+
+      break;
+    }
+    case PROC_GAP_PERIPH_ADVERTISE_NON_CONN_START_LP:
+    {
+      paramA = ADV_INT_MS(ADV_LP_INTERVAL_MIN);
+      paramB = ADV_INT_MS(ADV_LP_INTERVAL_MAX);
+      paramC = APP_BLE_ADV_NON_CONN_LP;
+      paramD = ADV_NONCONN_IND;
+
+      break;
+    }
+    case PROC_GAP_PERIPH_ADVERTISE_STOP:
+    {
+      paramC = APP_BLE_IDLE;
+
+      break;
+    }/* PROC_GAP_PERIPH_ADVERTISE_STOP */
+    case PROC_GAP_PERIPH_CONN_PARAM_UPDATE:
+    {
+      paramA = CONN_INT_MS(1000);
+      paramB = CONN_INT_MS(1000);
+      paramC = 0x0000;
+      paramD = 0x01F4;
+
+      /* USER CODE BEGIN CONN_PARAM_UPDATE */
+
+      /* USER CODE END CONN_PARAM_UPDATE */
+      break;
+    }/* PROC_GAP_PERIPH_CONN_PARAM_UPDATE */
+    /* USER CODE BEGIN PARAM_UPDATE_1 */
+
+    /* USER CODE END PARAM_UPDATE_1 */
+    default:
+      break;
+  }
+
+  /* USER CODE BEGIN Procedure_Gap_Peripheral_2 */
+
+  /* USER CODE END Procedure_Gap_Peripheral_2 */
+
+  /* Call ACI APIs */
+  switch(ProcGapPeripheralId)
+  {
+    case PROC_GAP_PERIPH_ADVERTISE_START_FAST:
+    case PROC_GAP_PERIPH_ADVERTISE_START_LP:
+    case PROC_GAP_PERIPH_ADVERTISE_NON_CONN_START_FAST:
+    case PROC_GAP_PERIPH_ADVERTISE_NON_CONN_START_LP:
+    {
+      /* Start Advertising */
+      status = aci_gap_set_discoverable(paramD,
+                                        paramA,
+                                        paramB,
+                                        CFG_BD_ADDRESS_TYPE,
+                                        ADV_FILTER,
+                                        0, 0, 0, 0, 0, 0);
+      if (status != BLE_STATUS_SUCCESS)
+      {
+        LOG_INFO_APP("==>> aci_gap_set_discoverable - fail, result: 0x%02X\n", status);
+      }
+      else
+      {
+        bleAppContext.Device_Connection_Status = (APP_BLE_ConnStatus_t)paramC;
+        LOG_INFO_APP("==>> aci_gap_set_discoverable - Success\n");
+      }
+
+      status = aci_gap_delete_ad_type(AD_TYPE_TX_POWER_LEVEL);
+      if (status != BLE_STATUS_SUCCESS)
+      {
+        LOG_INFO_APP("==>> delete tx power level - fail, result: 0x%02X\n", status);
+      }
+
+      /* Update Advertising data */
+      uint8_t *adv_data_p;
+      uint8_t adv_data_len;
+
+      adv_data_p = &a_AdvData[0];
+      adv_data_len = sizeof(a_AdvData);
+      /* USER CODE BEGIN ADV_DATA_UPDATE_1 */
+
+      /* USER CODE END ADV_DATA_UPDATE_1 */
+      status = aci_gap_update_adv_data(adv_data_len, adv_data_p);
+      if (status != BLE_STATUS_SUCCESS)
+      {
+        LOG_INFO_APP("==>> Start Advertising Failed, result: 0x%02X\n", status);
+      }
+      else
+      {
+        LOG_INFO_APP("==>> Success: Start Advertising\n");
+      }
+      break;
+    }
+    case PROC_GAP_PERIPH_ADVERTISE_STOP:
+    {
+      status = aci_gap_set_non_discoverable();
+      if (status != BLE_STATUS_SUCCESS)
+      {
+        LOG_INFO_APP("aci_gap_set_non_discoverable - fail, result: 0x%02X\n",status);
+      }
+      else
+      {
+        LOG_INFO_APP("==>> aci_gap_set_non_discoverable - Success\n");
+        if (bleAppContext.connectionHandle != 0xFFFF)
+        {
+          bleAppContext.Device_Connection_Status = APP_BLE_CONNECTED_SERVER;
+        }
+        else
+        {
+          bleAppContext.Device_Connection_Status = APP_BLE_IDLE;
+        }
+      }
+      break;
+    }/* PROC_GAP_PERIPH_ADVERTISE_STOP */
+    case PROC_GAP_PERIPH_ADVERTISE_DATA_UPDATE:
+    {
+      uint8_t *adv_data_p;
+      uint8_t adv_data_len;
+
+      adv_data_p = &a_AdvData[0];
+      adv_data_len = sizeof(a_AdvData);
+      /* USER CODE BEGIN ADV_DATA_UPDATE_2 */
+
+      /* USER CODE END ADV_DATA_UPDATE_2 */
+      status = aci_gap_update_adv_data(adv_data_len, adv_data_p);
+      if (status != BLE_STATUS_SUCCESS)
+      {
+        LOG_INFO_APP("aci_gap_update_adv_data - fail, result: 0x%02X\n",status);
+      }
+      else
+      {
+        LOG_INFO_APP("==>> aci_gap_update_adv_data - Success\n");
+      }
+
+      break;
+    }/* PROC_GAP_PERIPH_ADVERTISE_DATA_UPDATE */
+    case PROC_GAP_PERIPH_CONN_PARAM_UPDATE:
+    {
+       status = aci_l2cap_connection_parameter_update_req(
+                                                       bleAppContext.connectionHandle,
+                                                       paramA,
+                                                       paramB,
+                                                       paramC,
+                                                       paramD);
+      if (status != BLE_STATUS_SUCCESS)
+      {
+        LOG_INFO_APP("aci_l2cap_connection_parameter_update_req - fail, result: 0x%02X\n",status);
+      }
+      else
+      {
+        LOG_INFO_APP("==>> aci_l2cap_connection_parameter_update_req - Success\n");
+      }
+
+      break;
+    }/* PROC_GAP_PERIPH_CONN_PARAM_UPDATE */
+    /* USER CODE BEGIN ACI_CALL */
+
+    /* USER CODE END ACI_CALL */
+    default:
+      break;
+  }
+
+  /* USER CODE BEGIN Procedure_Gap_Peripheral_3 */
+
+  /* USER CODE END Procedure_Gap_Peripheral_3 */
+  return;
 }
 
 const uint8_t* BleGetBdAddress(void)
@@ -697,6 +1231,7 @@ static void Ble_Hci_Gap_Gatt_Init(void)
 
   /* Initialize GAP interface */
   role = 0U;
+  role |= GAP_PERIPHERAL_ROLE;
 
   /* USER CODE BEGIN Role_Mngt */
 
@@ -1028,6 +1563,18 @@ static const uint8_t* BleGenerateERValue(void)
 
   /* USER CODE END BleGenerateERValue_3 */
   return p_er_value;
+}
+
+static void gap_cmd_resp_release(void)
+{
+  UTIL_SEQ_SetEvt(1U << CFG_EVENT_PROC_GAP_COMPLETE);
+  return;
+}
+
+static void gap_cmd_resp_wait(void)
+{
+  UTIL_SEQ_WaitEvt(1U << CFG_EVENT_PROC_GAP_COMPLETE);
+  return;
 }
 
 /**

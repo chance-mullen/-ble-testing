@@ -59,7 +59,7 @@ System/Config/LowPower/peripheral_init.o: \
  ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/common_types.h \
  ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/_40nm_reg_files/DWC_ble154combo.h \
  ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/bsp.h \
- ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/config/ble_peripheral_only/ll_fw_config.h \
+ ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/config/ble_full/ll_fw_config.h \
  ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/mem_intf.h \
  ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/os_wrapper.h \
  ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/pta.h \
@@ -73,8 +73,7 @@ System/Config/LowPower/peripheral_init.o: \
  ../Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_ll_icache.h \
  ../Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_ll_tim.h \
  ../Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_ll_dma.h \
- ../Core/Inc/icache.h ../Core/Inc/ramcfg.h ../Core/Inc/rng.h \
- ../System/Interfaces/stm32_lpm_if.h
+ ../Core/Inc/icache.h ../Core/Inc/ramcfg.h ../Core/Inc/rng.h
 ../Core/Inc/app_conf.h:
 ../Projects/Common/WPAN/Interfaces/hw_if.h:
 ../Drivers/CMSIS/Device/ST/STM32WBAxx/Include/stm32wbaxx.h:
@@ -141,7 +140,7 @@ System/Config/LowPower/peripheral_init.o: \
 ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/common_types.h:
 ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/_40nm_reg_files/DWC_ble154combo.h:
 ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/bsp.h:
-../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/config/ble_peripheral_only/ll_fw_config.h:
+../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/config/ble_full/ll_fw_config.h:
 ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/mem_intf.h:
 ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/os_wrapper.h:
 ../Middlewares/ST/STM32_WPAN/link_layer/ll_cmd_lib/inc/pta.h:
@@ -158,4 +157,3 @@ System/Config/LowPower/peripheral_init.o: \
 ../Core/Inc/icache.h:
 ../Core/Inc/ramcfg.h:
 ../Core/Inc/rng.h:
-../System/Interfaces/stm32_lpm_if.h:

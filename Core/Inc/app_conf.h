@@ -45,7 +45,7 @@
  * Definition of public BD Address,
  * when CFG_BD_ADDRESS = 0x000000000000 the BD address is generated based on Unique Device Number.
  */
-#define CFG_BD_ADDRESS                    (0x0008E12A1234)
+#define CFG_BD_ADDRESS                    (0x7257acd87a6c)
 
 /**
  * Define BD_ADDR type: define proper address. Can only be GAP_PUBLIC_ADDR (0x00) or GAP_STATIC_RANDOM_ADDR (0x01)
@@ -64,6 +64,13 @@
  * if CFG_PRIVACY equals PRIVACY_ENABLED, CFG_BLE_ADDRESS_TYPE has 2 allowed values: GAP_RESOLVABLE_PRIVATE_ADDR or GAP_NON_RESOLVABLE_PRIVATE_ADDR
  */
 #define CFG_BD_ADDRESS_TYPE               (GAP_PUBLIC_ADDR)
+
+#define ADV_INTERVAL_MIN                  (80)
+#define ADV_INTERVAL_MAX                  (100)
+#define ADV_LP_INTERVAL_MIN               (1000)
+#define ADV_LP_INTERVAL_MAX               (2500)
+#define ADV_TYPE                          ADV_IND
+#define ADV_FILTER                        NO_WHITE_LIST_USE
 
 /**
  * Define IO Authentication
@@ -123,17 +130,17 @@
                                      0 | \
                                      0 | \
                                      0 | \
-                                     BLE_OPTIONS_REDUCED_DB_IN_NVM | \
                                      0 | \
                                      0 | \
                                      0 | \
+                                     BLE_OPTIONS_APPEARANCE_WRITABLE | \
                                      0)
 
 /**
  * Maximum number of simultaneous connections and advertising that the device will support.
  * This setting should not exceed the number of BLE connection supported by BLE host stack.
  */
-#define CFG_BLE_NUM_LINK            (1)
+#define CFG_BLE_NUM_LINK            (4)
 
 /**
  * Maximum number of Services that can be stored in the GATT database.
@@ -220,8 +227,8 @@
  * PHY preferences
  */
 #define CFG_PHY_PREF                  (0)
-#define CFG_PHY_PREF_TX               (HCI_TX_PHYS_LE_2M_PREF)
-#define CFG_PHY_PREF_RX               (HCI_RX_PHYS_LE_2M_PREF)
+#define CFG_PHY_PREF_TX               (HCI_TX_PHYS_LE_1M_PREF | HCI_TX_PHYS_LE_CODED_PREF)
+#define CFG_PHY_PREF_RX               (HCI_RX_PHYS_LE_1M_PREF | HCI_RX_PHYS_LE_CODED_PREF)
 
 /* USER CODE BEGIN BLE_Stack */
 
@@ -235,22 +242,22 @@
  *   - 1 : Low power active, mode(s) selected with CFG_LPM_mode_SUPPORTED
  *   - 2 : In addition log and debug are disabled to reach lowest power figures.
  ******************************************************************************/
-#define CFG_LPM_LEVEL               (1U)
+#define CFG_LPM_LEVEL               (0U)
 
-#define CFG_LPM_STOP1_SUPPORTED     (1U)
-#define CFG_LPM_STANDBY_SUPPORTED   (1U)
+#define CFG_LPM_STOP1_SUPPORTED     (0U)
+#define CFG_LPM_STANDBY_SUPPORTED   (0U)
 
 /**
  * Defines to use dynamic low power wakeup time profilling.
  * With this option at boot wake up time is profiled and then is used.
  */
-#define CFG_LPM_WAKEUP_TIME_PROFILING (1U)
+#define CFG_LPM_WAKEUP_TIME_PROFILING (0U)
 
 /**
  * Defines time to wake up from standby before radio event to meet timings
  * This value will be dynamically updated when using CFG_LPM_WAKEUP_TIME_PROFILING
  */
-#define CFG_LPM_STDBY_WAKEUP_TIME (1000U)
+#define CFG_LPM_STDBY_WAKEUP_TIME (1500U)
 
 /* USER CODE BEGIN Low_Power 0 */
 
@@ -389,6 +396,7 @@ typedef enum
 {
   CFG_PKA_MUTEX,
   CFG_PKA_END_OF_PROCESS,
+  CFG_EVENT_PROC_GAP_COMPLETE,
   /* USER CODE BEGIN CFG_Event_Id_t */
 
   /* USER CODE END CFG_Event_Id_t */
@@ -399,13 +407,6 @@ typedef enum
 /* USER CODE BEGIN EVENT_ID_Define */
 
 /* USER CODE END EVENT_ID_Define */
-
-/******************************************************************************
- * RTOS configuration
- ******************************************************************************/
-/* USER CODE BEGIN RTOS_config */
-
-/* USER CODE END RTOS_config */
 
 /******************************************************************************
  * Debugger

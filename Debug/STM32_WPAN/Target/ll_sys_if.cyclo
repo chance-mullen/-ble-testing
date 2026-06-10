@@ -7,3 +7,4 @@
 ../STM32_WPAN/Target/ll_sys_if.c:150:9:ll_sys_BLE_sleep_clock_accuracy_selection	2
 ../STM32_WPAN/Target/ll_sys_if.c:197:6:ll_sys_sleep_clock_source_selection	7
 ../STM32_WPAN/Target/ll_sys_if.c:225:6:ll_sys_reset	5
+../STM32_WPAN/Target/ll_sys_if.c:283:6:ll_sys_get_ble_profile_statistics	1

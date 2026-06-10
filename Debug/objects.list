@@ -67,6 +67,8 @@
 "./Projects/Common/WPAN/Modules/stm_queue.o"
 "./Projects/Common/WPAN/Startup/stm32wbaxx_ResetHandler_GCC.o"
 "./STM32_WPAN/App/app_ble.o"
+"./STM32_WPAN/App/rx_service.o"
+"./STM32_WPAN/App/rx_service_app.o"
 "./STM32_WPAN/Target/bleplat.o"
 "./STM32_WPAN/Target/host_stack_if.o"
 "./STM32_WPAN/Target/linklayer_plat.o"

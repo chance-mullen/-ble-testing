@@ -5,5 +5,5 @@
 
 USER_OBJS :=
 
-LIBS := -l:WBA5_LinkLayer_BLE_Peripheral_Only_lib.a -l:stm32wba_ble_stack_po.a
+LIBS := -l:WBA5_LinkLayer_BLE_Full_lib.a -l:stm32wba_ble_stack_full.a
 

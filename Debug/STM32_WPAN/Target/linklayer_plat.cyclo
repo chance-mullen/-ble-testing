@@ -26,10 +26,10 @@
 ../STM32_WPAN/Target/linklayer_plat.c:499:6:LINKLAYER_PLAT_StartRadioEvt	1
 ../STM32_WPAN/Target/linklayer_plat.c:513:6:LINKLAYER_PLAT_StopRadioEvt	1
 ../STM32_WPAN/Target/linklayer_plat.c:527:6:LINKLAYER_PLAT_RCOStartClbr	2
-../STM32_WPAN/Target/linklayer_plat.c:543:6:LINKLAYER_PLAT_RCOStopClbr	1
-../STM32_WPAN/Target/linklayer_plat.c:558:6:LINKLAYER_PLAT_RequestTemperature	1
-../STM32_WPAN/Target/linklayer_plat.c:567:6:LINKLAYER_PLAT_PhyStartClbr	1
-../STM32_WPAN/Target/linklayer_plat.c:583:6:LINKLAYER_PLAT_PhyStopClbr	1
-../STM32_WPAN/Target/linklayer_plat.c:599:6:LINKLAYER_PLAT_SCHLDR_TIMING_UPDATE_NOT	1
-../STM32_WPAN/Target/linklayer_plat.c:611:10:LINKLAYER_PLAT_GetSTCompanyID	1
-../STM32_WPAN/Target/linklayer_plat.c:621:10:LINKLAYER_PLAT_GetUDN	1
+../STM32_WPAN/Target/linklayer_plat.c:545:6:LINKLAYER_PLAT_RCOStopClbr	1
+../STM32_WPAN/Target/linklayer_plat.c:561:6:LINKLAYER_PLAT_RequestTemperature	1
+../STM32_WPAN/Target/linklayer_plat.c:570:6:LINKLAYER_PLAT_PhyStartClbr	1
+../STM32_WPAN/Target/linklayer_plat.c:586:6:LINKLAYER_PLAT_PhyStopClbr	1
+../STM32_WPAN/Target/linklayer_plat.c:602:6:LINKLAYER_PLAT_SCHLDR_TIMING_UPDATE_NOT	1
+../STM32_WPAN/Target/linklayer_plat.c:614:10:LINKLAYER_PLAT_GetSTCompanyID	1
+../STM32_WPAN/Target/linklayer_plat.c:624:10:LINKLAYER_PLAT_GetUDN	1
