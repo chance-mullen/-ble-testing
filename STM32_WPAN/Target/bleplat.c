@@ -45,6 +45,7 @@ void BLEPLAT_NvmStore( const uint64_t* ptr,
   UNUSED(ptr);
   UNUSED(size);
 
+  APP_BLE_HostNvmStore();
   return;
 }
 

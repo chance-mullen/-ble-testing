@@ -24,6 +24,10 @@
 #include "icache.h"
 #include "ramcfg.h"
 #include "rng.h"
+#include "crc_ctrl.h"
+#if (USE_TEMPERATURE_BASED_RADIO_CALIBRATION == 1)
+#include "adc_ctrl.h"
+#endif /* USE_TEMPERATURE_BASED_RADIO_CALIBRATION */
 #if (CFG_LPM_WAKEUP_TIME_PROFILING == 1)
 #include "stm32_lpm_if.h"
 #endif /* CFG_LPM_WAKEUP_TIME_PROFILING */
@@ -100,11 +104,15 @@ void MX_StandbyExit_PeripheralInit(void)
   memset(&huart1, 0, sizeof(huart1));
 #endif
 
-  MX_ICACHE_Init();
   MX_RAMCFG_Init();
 #if (CFG_LOG_SUPPORTED == 1)
   MX_USART1_UART_Init();
 #endif
+  MX_ICACHE_Init();
+  CRCCTRL_Init();
+#if (USE_TEMPERATURE_BASED_RADIO_CALIBRATION == 1)
+  ADCCTRL_Init();
+#endif /* USE_TEMPERATURE_BASED_RADIO_CALIBRATION */
 
   /* USER CODE BEGIN MX_STANDBY_EXIT_PERIPHERAL_INIT_2 */
 
