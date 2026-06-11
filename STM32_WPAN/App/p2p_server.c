@@ -1,9 +1,9 @@
 /* USER CODE BEGIN Header */
 /**
   ******************************************************************************
-  * @file    rx_service.c
+  * @file    p2p_server.c
   * @author  MCD Application Team
-  * @brief   rx_service definition.
+  * @brief   p2p_server definition.
   ******************************************************************************
   * @attention
   *
@@ -20,7 +20,7 @@
 
 /* Includes ------------------------------------------------------------------*/
 #include "log_module.h"
-#include "rx_service.h"
+#include "p2p_server.h"
 
 /* USER CODE BEGIN Includes */
 
@@ -33,13 +33,14 @@
 /* USER CODE END PTD */
 
 typedef struct{
-  uint16_t  Rx_serviceSvcHdle;                  /**< Rx_service Service Handle */
-  uint16_t  RxCharHdle;                  /**< RX Characteristic Handle */
+  uint16_t  P2p_serverSvcHdle;                  /**< P2p_server Service Handle */
+  uint16_t  Rx_CharCharHdle;                  /**< RX_CHAR Characteristic Handle */
+  uint16_t  Tx_CharCharHdle;                  /**< TX_CHAR Characteristic Handle */
 /* USER CODE BEGIN Context */
   /* Place holder for Characteristic Descriptors Handle*/
 
 /* USER CODE END Context */
-}RX_SERVICE_Context_t;
+}P2P_SERVER_Context_t;
 
 /* Private defines -----------------------------------------------------------*/
 #define UUID_128_SUPPORTED  1
@@ -69,16 +70,17 @@ typedef struct{
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
-static const uint16_t SizeRx = 1;
+static const uint16_t SizeRx_Char = 1;
+static const uint16_t SizeTx_Char = 1;
 
-static RX_SERVICE_Context_t RX_SERVICE_Context;
+static P2P_SERVER_Context_t P2P_SERVER_Context;
 
 /* USER CODE BEGIN PV */
 
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
-static SVCCTL_EvtAckStatus_t RX_SERVICE_EventHandler(void *p_pckt);
+static SVCCTL_EvtAckStatus_t P2P_SERVER_EventHandler(void *p_pckt);
 
 /* USER CODE BEGIN PFP */
 
@@ -103,10 +105,12 @@ do {\
  The following 128bits UUIDs have been generated from the random UUID
  generator:
  00000001CC7A482A984A7F2ED5B3E58F: Service 128bits UUID
- 000000008E2245419D4C21EDAE82ED19: Characteristic 128bits UUID
+ 0000BE678E2245419D4C21EDAE82ED19: Characteristic 128bits UUID
+ 0000BE688E2245419D4C21EDAE82ED19: Characteristic 128bits UUID
  */
-#define COPY_RX_SERVICE_UUID(uuid_struct)       COPY_UUID_128(uuid_struct,0x00,0x00,0x00,0x01,0xcc,0x7a,0x48,0x2a,0x98,0x4a,0x7f,0x2e,0xd5,0xb3,0xe5,0x8f)
-#define COPY_RX_UUID(uuid_struct)       COPY_UUID_128(uuid_struct,0x00,0x00,0x00,0x00,0x8e,0x22,0x45,0x41,0x9d,0x4c,0x21,0xed,0xae,0x82,0xed,0x19)
+#define COPY_P2P_SERVER_UUID(uuid_struct)       COPY_UUID_128(uuid_struct,0x00,0x00,0x00,0x01,0xcc,0x7a,0x48,0x2a,0x98,0x4a,0x7f,0x2e,0xd5,0xb3,0xe5,0x8f)
+#define COPY_RX_CHAR_UUID(uuid_struct)       COPY_UUID_128(uuid_struct,0x00,0x00,0xbe,0x67,0x8e,0x22,0x45,0x41,0x9d,0x4c,0x21,0xed,0xae,0x82,0xed,0x19)
+#define COPY_TX_CHAR_UUID(uuid_struct)       COPY_UUID_128(uuid_struct,0x00,0x00,0xbe,0x68,0x8e,0x22,0x45,0x41,0x9d,0x4c,0x21,0xed,0xae,0x82,0xed,0x19)
 
 /* USER CODE BEGIN PF */
 
@@ -117,7 +121,7 @@ do {\
  * @param  p_Event: Address of the buffer holding the p_Event
  * @retval Ack: Return whether the p_Event has been managed or not
  */
-static SVCCTL_EvtAckStatus_t RX_SERVICE_EventHandler(void *p_Event)
+static SVCCTL_EvtAckStatus_t P2P_SERVER_EventHandler(void *p_Event)
 {
   SVCCTL_EvtAckStatus_t return_value;
   hci_event_pckt *p_event_pckt;
@@ -220,7 +224,7 @@ static SVCCTL_EvtAckStatus_t RX_SERVICE_EventHandler(void *p_Event)
   /* USER CODE END Service1_EventHandler_2 */
 
   return(return_value);
-}/* end RX_SERVICE_EventHandler */
+}/* end P2P_SERVER_EventHandler */
 
 /* Public functions ----------------------------------------------------------*/
 
@@ -229,7 +233,7 @@ static SVCCTL_EvtAckStatus_t RX_SERVICE_EventHandler(void *p_Event)
  * @param  None
  * @retval None
  */
-void RX_SERVICE_Init(void)
+void P2P_SERVER_Init(void)
 {
   Char_UUID_t  uuid;
   tBleStatus ret;
@@ -242,38 +246,39 @@ void RX_SERVICE_Init(void)
   /**
    *  Register the event handler to the BLE controller
    */
-  SVCCTL_RegisterSvcHandler(RX_SERVICE_EventHandler);
+  SVCCTL_RegisterSvcHandler(P2P_SERVER_EventHandler);
 
   /**
-   * rx_service
+   * p2p_server
    *
-   * Max_Attribute_Records = 1 + 2*1 + 1*no_of_char_with_notify_or_indicate_property + 1*no_of_char_with_broadcast_property
-   * service_max_attribute_record = 1 for rx_service +
-   *                                2 for RX +
-   *                              = 3
+   * Max_Attribute_Records = 1 + 2*2 + 1*no_of_char_with_notify_or_indicate_property + 1*no_of_char_with_broadcast_property
+   * service_max_attribute_record = 1 for p2p_server +
+   *                                2 for RX_CHAR +
+   *                                2 for TX_CHAR +
+   *                              = 5
    * This value doesn't take into account number of descriptors manually added
    * In case of descriptors added, please update the max_attr_record value accordingly in the next SVCCTL_InitService User Section
    */
-  max_attr_record = 3;
+  max_attr_record = 5;
 
   /* USER CODE BEGIN SVCCTL_InitService */
   /* max_attr_record to be updated if descriptors have been added */
 
   /* USER CODE END SVCCTL_InitService */
 
-  COPY_RX_SERVICE_UUID(uuid.Char_UUID_128);
+  COPY_P2P_SERVER_UUID(uuid.Char_UUID_128);
   ret = aci_gatt_add_service(UUID_TYPE_128,
                              (Service_UUID_t *) &uuid,
                              PRIMARY_SERVICE,
                              max_attr_record,
-                             &(RX_SERVICE_Context.Rx_serviceSvcHdle));
+                             &(P2P_SERVER_Context.P2p_serverSvcHdle));
   if (ret != BLE_STATUS_SUCCESS)
   {
-    LOG_INFO_BLE("  Fail   : aci_gatt_add_service command: rx_service, error code: 0x%02X\n", ret);
+    LOG_INFO_BLE("  Fail   : aci_gatt_add_service command: p2p_server, error code: 0x%02X\n", ret);
   }
   else
   {
-    LOG_INFO_BLE("  Success: aci_gatt_add_service command: Rx_serviceSvcHdle = 0x%04X\n",RX_SERVICE_Context.Rx_serviceSvcHdle);
+    LOG_INFO_BLE("  Success: aci_gatt_add_service command: P2p_serverSvcHdle = 0x%04X\n",P2P_SERVER_Context.P2p_serverSvcHdle);
   }
 
   /* USER CODE BEGIN SVCCTL_InitService_2 */
@@ -281,32 +286,60 @@ void RX_SERVICE_Init(void)
   /* USER CODE END SVCCTL_InitService_2 */
 
   /**
-   * RX
+   * RX_CHAR
    */
-  COPY_RX_UUID(uuid.Char_UUID_128);
-  ret = aci_gatt_add_char(RX_SERVICE_Context.Rx_serviceSvcHdle,
+  COPY_RX_CHAR_UUID(uuid.Char_UUID_128);
+  ret = aci_gatt_add_char(P2P_SERVER_Context.P2p_serverSvcHdle,
                           UUID_TYPE_128,
                           (Char_UUID_t *) &uuid,
-                          SizeRx,
+                          SizeRx_Char,
                           CHAR_PROP_NONE,
                           ATTR_PERMISSION_NONE,
-                          GATT_NOTIFY_ATTRIBUTE_WRITE | GATT_NOTIFY_WRITE_REQ_AND_WAIT_FOR_APPL_RESP | GATT_NOTIFY_READ_REQ_AND_WAIT_FOR_APPL_RESP,
+                          GATT_NOTIFY_ATTRIBUTE_WRITE,
                           0x10,
-                          CHAR_VALUE_LEN_CONSTANT,
-                          &(RX_SERVICE_Context.RxCharHdle));
+                          CHAR_VALUE_LEN_VARIABLE,
+                          &(P2P_SERVER_Context.Rx_CharCharHdle));
   if (ret != BLE_STATUS_SUCCESS)
   {
-    LOG_INFO_BLE("  Fail   : aci_gatt_add_char command   : RX, error code: 0x%02X\n", ret);
+    LOG_INFO_BLE("  Fail   : aci_gatt_add_char command   : RX_CHAR, error code: 0x%02X\n", ret);
   }
   else
   {
-    LOG_INFO_BLE("  Success: aci_gatt_add_char command   : RxCharHdle = 0x%04X\n",RX_SERVICE_Context.RxCharHdle);
+    LOG_INFO_BLE("  Success: aci_gatt_add_char command   : Rx_CharCharHdle = 0x%04X\n",P2P_SERVER_Context.Rx_CharCharHdle);
   }
 
   /* USER CODE BEGIN SVCCTL_InitService1Char1 */
   /* Place holder for Characteristic Descriptors */
 
   /* USER CODE END SVCCTL_InitService1Char1 */
+
+  /**
+   * TX_CHAR
+   */
+  COPY_TX_CHAR_UUID(uuid.Char_UUID_128);
+  ret = aci_gatt_add_char(P2P_SERVER_Context.P2p_serverSvcHdle,
+                          UUID_TYPE_128,
+                          (Char_UUID_t *) &uuid,
+                          SizeTx_Char,
+                          CHAR_PROP_NONE,
+                          ATTR_PERMISSION_NONE,
+                          GATT_NOTIFY_ATTRIBUTE_WRITE,
+                          0x10,
+                          CHAR_VALUE_LEN_VARIABLE,
+                          &(P2P_SERVER_Context.Tx_CharCharHdle));
+  if (ret != BLE_STATUS_SUCCESS)
+  {
+    LOG_INFO_BLE("  Fail   : aci_gatt_add_char command   : TX_CHAR, error code: 0x%02X\n", ret);
+  }
+  else
+  {
+    LOG_INFO_BLE("  Success: aci_gatt_add_char command   : Tx_CharCharHdle = 0x%04X\n",P2P_SERVER_Context.Tx_CharCharHdle);
+  }
+
+  /* USER CODE BEGIN SVCCTL_InitService1Char2 */
+  /* Place holder for Characteristic Descriptors */
+
+  /* USER CODE END SVCCTL_InitService1Char2 */
 
   /* USER CODE BEGIN SVCCTL_InitService1Svc_2 */
 
@@ -321,7 +354,7 @@ void RX_SERVICE_Init(void)
  * @param  pData: Structure holding data to update
  *
  */
-tBleStatus RX_SERVICE_UpdateValue(RX_SERVICE_CharOpcode_t CharOpcode, RX_SERVICE_Data_t *pData)
+tBleStatus P2P_SERVER_UpdateValue(P2P_SERVER_CharOpcode_t CharOpcode, P2P_SERVER_Data_t *pData)
 {
   tBleStatus ret = BLE_STATUS_INVALID_PARAMS;
   /* USER CODE BEGIN Service1_App_Update_Char_1 */
@@ -330,23 +363,42 @@ tBleStatus RX_SERVICE_UpdateValue(RX_SERVICE_CharOpcode_t CharOpcode, RX_SERVICE
 
   switch(CharOpcode)
   {
-    case RX_SERVICE_RX:
-      ret = aci_gatt_update_char_value(RX_SERVICE_Context.Rx_serviceSvcHdle,
-                                       RX_SERVICE_Context.RxCharHdle,
+    case P2P_SERVER_RX_CHAR:
+      ret = aci_gatt_update_char_value(P2P_SERVER_Context.P2p_serverSvcHdle,
+                                       P2P_SERVER_Context.Rx_CharCharHdle,
                                        0, /* charValOffset */
                                        pData->Length, /* charValueLen */
                                        (uint8_t *)pData->p_Payload);
       if (ret != BLE_STATUS_SUCCESS)
       {
-        LOG_INFO_BLE("  Fail   : aci_gatt_update_char_value RX command, error code: 0x%02X\n", ret);
+        LOG_INFO_BLE("  Fail   : aci_gatt_update_char_value RX_CHAR command, error code: 0x%02X\n", ret);
       }
       else
       {
-        LOG_INFO_BLE("  Success: aci_gatt_update_char_value RX command\n");
+        LOG_INFO_BLE("  Success: aci_gatt_update_char_value RX_CHAR command\n");
       }
       /* USER CODE BEGIN Service1_Char_Value_1 */
 
       /* USER CODE END Service1_Char_Value_1 */
+      break;
+
+    case P2P_SERVER_TX_CHAR:
+      ret = aci_gatt_update_char_value(P2P_SERVER_Context.P2p_serverSvcHdle,
+                                       P2P_SERVER_Context.Tx_CharCharHdle,
+                                       0, /* charValOffset */
+                                       pData->Length, /* charValueLen */
+                                       (uint8_t *)pData->p_Payload);
+      if (ret != BLE_STATUS_SUCCESS)
+      {
+        LOG_INFO_BLE("  Fail   : aci_gatt_update_char_value TX_CHAR command, error code: 0x%02X\n", ret);
+      }
+      else
+      {
+        LOG_INFO_BLE("  Success: aci_gatt_update_char_value TX_CHAR command\n");
+      }
+      /* USER CODE BEGIN Service1_Char_Value_2 */
+
+      /* USER CODE END Service1_Char_Value_2 */
       break;
 
     default:

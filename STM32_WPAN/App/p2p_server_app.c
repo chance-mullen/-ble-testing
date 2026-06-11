@@ -1,9 +1,9 @@
 /* USER CODE BEGIN Header */
 /**
   ******************************************************************************
-  * @file    rx_service_app.c
+  * @file    p2p_server_app.c
   * @author  MCD Application Team
-  * @brief   rx_service_app application definition.
+  * @brief   p2p_server_app application definition.
   ******************************************************************************
   * @attention
   *
@@ -25,8 +25,8 @@
 #include "app_ble.h"
 #include "ll_sys_if.h"
 #include "dbg_trace.h"
-#include "rx_service_app.h"
-#include "rx_service.h"
+#include "p2p_server_app.h"
+#include "p2p_server.h"
 #include "stm32_rtos.h"
 
 /* Private includes ----------------------------------------------------------*/
@@ -44,8 +44,8 @@ typedef enum
   /* USER CODE BEGIN Service1_APP_SendInformation_t */
 
   /* USER CODE END Service1_APP_SendInformation_t */
-  RX_SERVICE_APP_SENDINFORMATION_LAST
-} RX_SERVICE_APP_SendInformation_t;
+  P2P_SERVER_APP_SENDINFORMATION_LAST
+} P2P_SERVER_APP_SendInformation_t;
 
 typedef struct
 {
@@ -53,7 +53,7 @@ typedef struct
 
   /* USER CODE END Service1_APP_Context_t */
   uint16_t              ConnectionHandle;
-} RX_SERVICE_APP_Context_t;
+} P2P_SERVER_APP_Context_t;
 
 /* Private defines -----------------------------------------------------------*/
 /* USER CODE BEGIN PD */
@@ -71,9 +71,9 @@ typedef struct
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
-static RX_SERVICE_APP_Context_t RX_SERVICE_APP_Context;
+static P2P_SERVER_APP_Context_t P2P_SERVER_APP_Context;
 
-uint8_t a_RX_SERVICE_UpdateCharData[247];
+uint8_t a_P2P_SERVER_UpdateCharData[247];
 
 /* USER CODE BEGIN PV */
 
@@ -86,7 +86,7 @@ uint8_t a_RX_SERVICE_UpdateCharData[247];
 /* USER CODE END PFP */
 
 /* Functions Definition ------------------------------------------------------*/
-void RX_SERVICE_Notification(RX_SERVICE_NotificationEvt_t *p_Notification)
+void P2P_SERVER_Notification(P2P_SERVER_NotificationEvt_t *p_Notification)
 {
   /* USER CODE BEGIN Service1_Notification_1 */
 
@@ -109,7 +109,7 @@ void RX_SERVICE_Notification(RX_SERVICE_NotificationEvt_t *p_Notification)
   return;
 }
 
-void RX_SERVICE_APP_EvtRx(RX_SERVICE_APP_ConnHandleNotEvt_t *p_Notification)
+void P2P_SERVER_APP_EvtRx(P2P_SERVER_APP_ConnHandleNotEvt_t *p_Notification)
 {
   /* USER CODE BEGIN Service1_APP_EvtRx_1 */
 
@@ -120,13 +120,13 @@ void RX_SERVICE_APP_EvtRx(RX_SERVICE_APP_ConnHandleNotEvt_t *p_Notification)
     /* USER CODE BEGIN Service1_APP_EvtRx_Service1_EvtOpcode */
 
     /* USER CODE END Service1_APP_EvtRx_Service1_EvtOpcode */
-    case RX_SERVICE_CONN_HANDLE_EVT :
+    case P2P_SERVER_CONN_HANDLE_EVT :
       /* USER CODE BEGIN Service1_APP_CONN_HANDLE_EVT */
 
       /* USER CODE END Service1_APP_CONN_HANDLE_EVT */
       break;
 
-    case RX_SERVICE_DISCON_HANDLE_EVT :
+    case P2P_SERVER_DISCON_HANDLE_EVT :
       /* USER CODE BEGIN Service1_APP_DISCON_HANDLE_EVT */
 
       /* USER CODE END Service1_APP_DISCON_HANDLE_EVT */
@@ -146,10 +146,10 @@ void RX_SERVICE_APP_EvtRx(RX_SERVICE_APP_ConnHandleNotEvt_t *p_Notification)
   return;
 }
 
-void RX_SERVICE_APP_Init(void)
+void P2P_SERVER_APP_Init(void)
 {
-  UNUSED(RX_SERVICE_APP_Context);
-  RX_SERVICE_Init();
+  UNUSED(P2P_SERVER_APP_Context);
+  P2P_SERVER_Init();
 
   /* USER CODE BEGIN Service1_APP_Init */
 

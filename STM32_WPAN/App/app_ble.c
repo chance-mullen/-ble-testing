@@ -37,8 +37,9 @@
 #include "stm_list.h"
 #include "advanced_memory_manager.h"
 #include "blestack.h"
-#include "rx_service.h"
-#include "rx_service_app.h"
+#include "simple_nvm_arbiter.h"
+#include "p2p_server.h"
+#include "p2p_server_app.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 
@@ -153,15 +154,18 @@ static uint8_t a_BLE_CfgIrValue[16];
 /* Encryption root key used to derive LTK(Legacy) and CSRK */
 static uint8_t a_BLE_CfgErValue[16];
 static BleApplicationContext_t bleAppContext;
-RX_SERVICE_APP_ConnHandleNotEvt_t RX_SERVICEHandleNotification;
+P2P_SERVER_APP_ConnHandleNotEvt_t P2P_SERVERHandleNotification;
 
 static char a_GapDeviceName[] = {  'b', 'l', 'e', '-', 'p', 'o', 'w', 'e', 'r', '-', 't', 'e', 's', 't', 'i', 'n', 'g' }; /* Gap Device Name */
 
 /* Advertising Data */
-uint8_t a_AdvData[23] =
+uint8_t a_AdvData[20] =
 {
-  18, AD_TYPE_COMPLETE_LOCAL_NAME, 'b', 'l', 'e', '-', 'p', 'o', 'w', 'e', 'r', '-', 't', 'e', 's', 't', 'i', 'n', 'g',  /* Complete name */
-  3, AD_TYPE_APPEARANCE, 0x00, 0xC1 /* SPORTS_WATCH_APPEARANCE */,
+  6, AD_TYPE_SHORTENED_LOCAL_NAME , 'B', 'L', 'E', '6', '7',  /* Shortened name */
+  3, AD_TYPE_APPEARANCE, 0x03, 0x01 /* GENERIC_THERMOMETER_EAR_APPEARANCE */,
+  3, AD_TYPE_ADVERTISING_INTERVAL, ADV_INTERVAL_MAX /* 1000 ms */,
+  4, AD_TYPE_MANUFACTURER_SPECIFIC_DATA, 0x30, 0x00,
+                                          0x67 /*  */,
 };
 
 static AMM_VirtualMemoryCallbackFunction_t BLE_EVENTS_ResumeFlowProcessCb;
@@ -190,6 +194,7 @@ PLACE_IN_SECTION("TAG_HostStack") static uint8_t extra_data_buffer[CFG_BLE_EXTRA
 /* Private function prototypes -----------------------------------------------*/
 static uint8_t HOST_BLE_Init(void);
 static void BLE_ResumeFlowProcessCallback(void);
+static void BLE_NvmCallback(SNVMA_Callback_Status_t CbkStatus);
 static void Ble_Hci_Gap_Gatt_Init(void);
 static const uint8_t* BleGenerateBdAddress(void);
 static const uint8_t* BleGenerateIRValue(void);
@@ -228,6 +233,13 @@ void APP_BLE_Init(void)
   /* Initialise NVM RAM buffer, invalidate it's content before restoration */
   host_nvm_buffer[0] = 0;
 
+  /* Register A NVM buffer for BLE Host stack */
+  SNVMA_Register(APP_BLE_NvmBuffer,
+                  (uint32_t *)host_nvm_buffer,
+                  (CFG_BLE_NVM_SIZE_MAX * 2));
+
+  /* Realize a restore */
+  SNVMA_Restore(APP_BLE_NvmBuffer);
   /* USER CODE BEGIN APP_BLE_Init_Buffers */
 
   /* USER CODE END APP_BLE_Init_Buffers */
@@ -489,9 +501,9 @@ SVCCTL_UserEvtFlowStatus_t SVCCTL_App_Notification(void *p_Pckt)
           }
           bleAppContext.connectionHandle = p_conn_complete->Connection_Handle;
 
-          RX_SERVICEHandleNotification.EvtOpcode = RX_SERVICE_CONN_HANDLE_EVT;
-          RX_SERVICEHandleNotification.ConnectionHandle = p_conn_complete->Connection_Handle;
-          RX_SERVICE_APP_EvtRx(&RX_SERVICEHandleNotification);
+          P2P_SERVERHandleNotification.EvtOpcode = P2P_SERVER_CONN_HANDLE_EVT;
+          P2P_SERVERHandleNotification.ConnectionHandle = p_conn_complete->Connection_Handle;
+          P2P_SERVER_APP_EvtRx(&P2P_SERVERHandleNotification);
           /* USER CODE BEGIN HCI_EVT_LE_CONN_COMPLETE */
 
           /* USER CODE END HCI_EVT_LE_CONN_COMPLETE */
@@ -1085,6 +1097,12 @@ tBleStatus SetGapDeviceName(uint8_t *devicename, uint8_t devicename_len)
   LOG_INFO_APP("Set device name in GAP database with status %d\n", ret);
 
   return ret;
+}
+
+void APP_BLE_HostNvmStore(void)
+{
+  /* Start SNVMA write procedure */
+  SNVMA_Write(APP_BLE_NvmBuffer, BLE_NvmCallback);
 }
 
 void BleStack_Process_BG(void)

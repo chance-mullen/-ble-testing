@@ -153,6 +153,7 @@ const uint8_t* BleGetBdAddress(void);
 tBleStatus SetGapAppearance(uint16_t appearance);
 tBleStatus SetGapDeviceName(uint8_t *devicename, uint8_t devicename_len);
 void Ble_UserEvtRx(void);
+void APP_BLE_HostNvmStore(void);
 /* USER CODE BEGIN EFP */
 
 /* USER CODE END EFP */

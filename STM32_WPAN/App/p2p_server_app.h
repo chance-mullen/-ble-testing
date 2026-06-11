@@ -1,9 +1,9 @@
 /* USER CODE BEGIN Header */
 /**
   ******************************************************************************
-  * @file    rx_service.h
+  * @file    p2p_server_app.h
   * @author  MCD Application Team
-  * @brief   Header for rx_service.c
+  * @brief   Header for p2p_server_app.c
   ******************************************************************************
   * @attention
   *
@@ -19,8 +19,8 @@
 /* USER CODE END Header */
 
 /* Define to prevent recursive inclusion -------------------------------------*/
-#ifndef RX_SERVICE_H
-#define RX_SERVICE_H
+#ifndef P2P_SERVER_APP_H
+#define P2P_SERVER_APP_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -29,56 +29,32 @@ extern "C" {
 /* Includes ------------------------------------------------------------------*/
 #include "ble_types.h"
 #include "ble_core.h"
-#include "svc_ctl.h"
 /* USER CODE BEGIN Includes */
 
 /* USER CODE END Includes */
 
-/* Exported defines ----------------------------------------------------------*/
-/* USER CODE BEGIN ED */
-
-/* USER CODE END ED */
-
 /* Exported types ------------------------------------------------------------*/
 typedef enum
 {
-  RX_SERVICE_RX,
-  /* USER CODE BEGIN Service1_CharOpcode_t */
+  P2P_SERVER_CONN_HANDLE_EVT,
+  P2P_SERVER_DISCON_HANDLE_EVT,
 
-  /* USER CODE END Service1_CharOpcode_t */
-  RX_SERVICE_CHAROPCODE_LAST
-} RX_SERVICE_CharOpcode_t;
+  /* USER CODE BEGIN Service1_OpcodeNotificationEvt_t */
 
-typedef enum
-{
-  /* USER CODE BEGIN Service1_OpcodeEvt_t */
+  /* USER CODE END Service1_OpcodeNotificationEvt_t */
 
-  /* USER CODE END Service1_OpcodeEvt_t */
-  RX_SERVICE_BOOT_REQUEST_EVT
-} RX_SERVICE_OpcodeEvt_t;
+  P2P_SERVER_LAST_EVT,
+} P2P_SERVER_APP_OpcodeNotificationEvt_t;
 
 typedef struct
 {
-  uint8_t *p_Payload;
-  uint8_t Length;
+  P2P_SERVER_APP_OpcodeNotificationEvt_t          EvtOpcode;
+  uint16_t                                 ConnectionHandle;
 
-  /* USER CODE BEGIN Service1_Data_t */
+  /* USER CODE BEGIN P2P_SERVER_APP_ConnHandleNotEvt_t */
 
-  /* USER CODE END Service1_Data_t */
-} RX_SERVICE_Data_t;
-
-typedef struct
-{
-  RX_SERVICE_OpcodeEvt_t       EvtOpcode;
-  RX_SERVICE_Data_t             DataTransfered;
-  uint16_t                ConnectionHandle;
-  uint16_t                AttributeHandle;
-  uint8_t                 ServiceInstance;
-  /* USER CODE BEGIN Service1_NotificationEvt_t */
-
-  /* USER CODE END Service1_NotificationEvt_t */
-} RX_SERVICE_NotificationEvt_t;
-
+  /* USER CODE END P2P_SERVER_APP_ConnHandleNotEvt_t */
+} P2P_SERVER_APP_ConnHandleNotEvt_t;
 /* USER CODE BEGIN ET */
 
 /* USER CODE END ET */
@@ -99,9 +75,8 @@ typedef struct
 /* USER CODE END EM */
 
 /* Exported functions prototypes ---------------------------------------------*/
-void RX_SERVICE_Init(void);
-void RX_SERVICE_Notification(RX_SERVICE_NotificationEvt_t *p_Notification);
-tBleStatus RX_SERVICE_UpdateValue(RX_SERVICE_CharOpcode_t CharOpcode, RX_SERVICE_Data_t *pData);
+void P2P_SERVER_APP_Init(void);
+void P2P_SERVER_APP_EvtRx(P2P_SERVER_APP_ConnHandleNotEvt_t *p_Notification);
 /* USER CODE BEGIN EFP */
 
 /* USER CODE END EFP */
@@ -110,4 +85,4 @@ tBleStatus RX_SERVICE_UpdateValue(RX_SERVICE_CharOpcode_t CharOpcode, RX_SERVICE
 }
 #endif
 
-#endif /*RX_SERVICE_H */
+#endif /*P2P_SERVER_APP_H */
