@@ -271,7 +271,7 @@ void APP_BLE_Init(void)
     /* Initialize Services and Characteristics. */
     LOG_INFO_APP("\n");
     LOG_INFO_APP("Services and Characteristics creation\n");
-    RX_SERVICE_APP_Init();
+    P2P_SERVER_APP_Init();
     LOG_INFO_APP("End of Services and Characteristics creation\n");
     LOG_INFO_APP("\n");
 
@@ -360,9 +360,9 @@ SVCCTL_UserEvtFlowStatus_t SVCCTL_App_Notification(void *p_Pckt)
       /* USER CODE BEGIN EVT_DISCONN_COMPLETE_1 */
 
       /* USER CODE END EVT_DISCONN_COMPLETE_1 */
-      RX_SERVICEHandleNotification.EvtOpcode = RX_SERVICE_DISCON_HANDLE_EVT;
-      RX_SERVICEHandleNotification.ConnectionHandle = p_disconnection_complete_event->Connection_Handle;
-      RX_SERVICE_APP_EvtRx(&RX_SERVICEHandleNotification);
+      P2P_SERVERHandleNotification.EvtOpcode = P2P_SERVER_DISCON_HANDLE_EVT;
+      P2P_SERVERHandleNotification.ConnectionHandle = p_disconnection_complete_event->Connection_Handle;
+      P2P_SERVER_APP_EvtRx(&P2P_SERVERHandleNotification);
       /* USER CODE BEGIN EVT_DISCONN_COMPLETE */
 
       /* USER CODE END EVT_DISCONN_COMPLETE */
@@ -458,9 +458,9 @@ SVCCTL_UserEvtFlowStatus_t SVCCTL_App_Notification(void *p_Pckt)
           }
           bleAppContext.connectionHandle = p_enhanced_conn_complete->Connection_Handle;
 
-          RX_SERVICEHandleNotification.EvtOpcode = RX_SERVICE_CONN_HANDLE_EVT;
-          RX_SERVICEHandleNotification.ConnectionHandle = p_enhanced_conn_complete->Connection_Handle;
-          RX_SERVICE_APP_EvtRx(&RX_SERVICEHandleNotification);
+          P2P_SERVERHandleNotification.EvtOpcode = P2P_SERVER_CONN_HANDLE_EVT;
+          P2P_SERVERHandleNotification.ConnectionHandle = p_enhanced_conn_complete->Connection_Handle;
+          P2P_SERVER_APP_EvtRx(&P2P_SERVERHandleNotification);
           /* USER CODE BEGIN HCI_EVT_LE_ENHANCED_CONN_COMPLETE */
 
           /* USER CODE END HCI_EVT_LE_ENHANCED_CONN_COMPLETE */
