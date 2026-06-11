@@ -42,7 +42,14 @@
 #include "otp.h"
 #include "scm.h"
 #include "pka_ctrl.h"
+#include "flash_driver.h"
+#include "flash_manager.h"
+#include "simple_nvm_arbiter.h"
 #include "app_debug.h"
+#if (USE_TEMPERATURE_BASED_RADIO_CALIBRATION == 1)
+#include "adc_ctrl.h"
+#include "temp_measurement.h"
+#endif /* USE_TEMPERATURE_BASED_RADIO_CALIBRATION */
 #if(CFG_RT_DEBUG_DTB == 1)
 #include "RTDebug_dtb.h"
 #endif /* CFG_RT_DEBUG_DTB */
@@ -143,6 +150,8 @@ static void AMM_WrapperInit(uint32_t * const p_PoolAddr, const uint32_t PoolSize
 static uint32_t * AMM_WrapperAllocate(const uint32_t BufferSize);
 static void AMM_WrapperFree(uint32_t * const p_BufferAddr);
 
+static void APPE_FLASH_MANAGER_Init( void );
+
 static void APPE_PKACTRL_Init( void );
 int PKACTRL_MutexTake(void);
 int PKACTRL_MutexRelease(void);
@@ -184,11 +193,19 @@ uint32_t MX_APPE_Init(void *p_param)
   /* Configure the system Power Mode */
   SystemPower_Config();
 
+#if (USE_TEMPERATURE_BASED_RADIO_CALIBRATION == 1)
+  /* Initialize the Temperature measurement */
+  TEMPMEAS_Init ();
+#endif /* (USE_TEMPERATURE_BASED_RADIO_CALIBRATION == 1) */
+
   /* Initialize the Advance Memory Manager module */
   APPE_AMM_Init();
 
   /* Initialize the Random Number Generator module */
   APPE_RNG_Init();
+
+  /* Initialize the Flash Manager module */
+  APPE_FLASH_MANAGER_Init();
 
   /* USER CODE BEGIN APPE_Init_1 */
 
@@ -197,7 +214,16 @@ uint32_t MX_APPE_Init(void *p_param)
   /* Initialize the Public Key Accelerator module */
   APPE_PKACTRL_Init();
 
+  /* Initialize the Simple Non Volatile Memory Arbiter */
+  if( SNVMA_Init((uint32_t *)CFG_SNVMA_START_ADDRESS) != SNVMA_ERROR_OK )
+  {
+    Error_Handler();
+  }
+
   APP_BLE_Init();
+
+  /* Disable RFTS Bypass for flash operation - Since LL has not started yet */
+  FD_SetStatus (FD_FLASHACCESS_RFTS_BYPASS, LL_FLASH_DISABLE);
 
   /* USER CODE BEGIN APPE_Init_2 */
 
@@ -276,6 +302,10 @@ static void System_Init( void )
   /* Initialize the Command Interpreter */
   Serial_CMD_Interpreter_Init();
 #endif  /* (CFG_LOG_SUPPORTED != 0) */
+
+#if (USE_TEMPERATURE_BASED_RADIO_CALIBRATION == 1)
+  ADCCTRL_Init ();
+#endif /* USE_TEMPERATURE_BASED_RADIO_CALIBRATION */
 
 #if(CFG_RT_DEBUG_DTB == 1)
   /* DTB initialization and configuration */
@@ -376,6 +406,27 @@ static void APPE_RNG_Init(void)
 
   /* Register Random Number Generator task */
   UTIL_SEQ_RegTask(1U << CFG_TASK_HW_RNG, UTIL_SEQ_RFU, (void (*)(void))HW_RNG_Process);
+}
+
+/**
+ * @brief Initialize Flash Manager module
+ */
+static void APPE_FLASH_MANAGER_Init(void)
+{
+  /* Init the Flash Manager module */
+  FM_Init();
+
+  /* Register Flash Manager task */
+  UTIL_SEQ_RegTask(1U << CFG_TASK_FLASH_MANAGER, UTIL_SEQ_RFU, FM_BackgroundProcess);
+
+  /* Disable flash before any use - RFTS */
+  FD_SetStatus (FD_FLASHACCESS_RFTS, LL_FLASH_DISABLE);
+  /* Enable RFTS Bypass for flash operation - Since LL has not started yet */
+  FD_SetStatus (FD_FLASHACCESS_RFTS_BYPASS, LL_FLASH_ENABLE);
+  /* Enable flash system flag */
+  FD_SetStatus (FD_FLASHACCESS_SYSTEM, LL_FLASH_ENABLE);
+
+  return;
 }
 
 /**
@@ -517,6 +568,12 @@ static uint32_t * AMM_WrapperAllocate(const uint32_t BufferSize)
 static void AMM_WrapperFree (uint32_t * const p_BufferAddr)
 {
   UTIL_MM_ReleaseBuffer ((void *)p_BufferAddr);
+}
+
+void FM_ProcessRequest(void)
+{
+  /* Trigger to call Flash Manager process function */
+  UTIL_SEQ_SetTask(1U << CFG_TASK_FLASH_MANAGER, CFG_SEQ_PRIO_0);
 }
 
 #if ((CFG_LOG_SUPPORTED == 0) && (CFG_LPM_LEVEL != 0))

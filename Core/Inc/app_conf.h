@@ -65,17 +65,17 @@
  */
 #define CFG_BD_ADDRESS_TYPE               (GAP_PUBLIC_ADDR)
 
-#define ADV_INTERVAL_MIN                  (80)
-#define ADV_INTERVAL_MAX                  (100)
+#define ADV_INTERVAL_MIN                  (20)
+#define ADV_INTERVAL_MAX                  (1000)
 #define ADV_LP_INTERVAL_MIN               (1000)
-#define ADV_LP_INTERVAL_MAX               (2500)
+#define ADV_LP_INTERVAL_MAX               (5000)
 #define ADV_TYPE                          ADV_IND
 #define ADV_FILTER                        NO_WHITE_LIST_USE
 
 /**
  * Define IO Authentication
  */
-#define CFG_BONDING_MODE                  (0)
+#define CFG_BONDING_MODE                  (1)
 #define CFG_ENCRYPTION_KEY_SIZE_MAX       (16)
 #define CFG_ENCRYPTION_KEY_SIZE_MIN       (8)
 
@@ -133,20 +133,21 @@
                                      0 | \
                                      0 | \
                                      0 | \
-                                     BLE_OPTIONS_APPEARANCE_WRITABLE | \
+                                     0 | \
                                      0)
 
 /**
  * Maximum number of simultaneous connections and advertising that the device will support.
  * This setting should not exceed the number of BLE connection supported by BLE host stack.
  */
-#define CFG_BLE_NUM_LINK            (4)
+#define CFG_BLE_NUM_LINK            (1)
 
 /**
  * Maximum number of Services that can be stored in the GATT database.
  * Note that the GAP and GATT services are automatically added so this parameter should be 2 plus the number of user services
  */
-#define CFG_BLE_NUM_GATT_SERVICES   (8)
+#define CFG_BLE_NUM_GATT_SERVICES   (2)
+#warning "CFG_BLE_NUM_GATT_SERVICES at least equal to 2 + NUMBER_OF_SERVICES defined in the UI"
 
 /**
  * Maximum number of Attributes
@@ -214,7 +215,7 @@
 /**
  * Appearance of device set into BLE GAP
  */
-#define CFG_GAP_APPEARANCE            (GAP_APPEARANCE_UNKNOWN)
+#define CFG_GAP_APPEARANCE            (GAP_APPEARANCE_THERMOMETER_EAR)
 
 /**
  * Connection Oriented Channel parameters
@@ -227,8 +228,8 @@
  * PHY preferences
  */
 #define CFG_PHY_PREF                  (0)
-#define CFG_PHY_PREF_TX               (HCI_TX_PHYS_LE_1M_PREF | HCI_TX_PHYS_LE_CODED_PREF)
-#define CFG_PHY_PREF_RX               (HCI_RX_PHYS_LE_1M_PREF | HCI_RX_PHYS_LE_CODED_PREF)
+#define CFG_PHY_PREF_TX               (HCI_TX_PHYS_LE_2M_PREF)
+#define CFG_PHY_PREF_RX               (HCI_RX_PHYS_LE_2M_PREF)
 
 /* USER CODE BEGIN BLE_Stack */
 
@@ -357,12 +358,14 @@ typedef enum
   CFG_TASK_HW_RNG,
   CFG_TASK_LINK_LAYER,
   CFG_TASK_HCI_ASYNCH_EVT_ID,
+  CFG_TASK_TEMP_MEAS,
   CFG_TASK_BLE_HOST,
   CFG_TASK_AMM,
   CFG_TASK_PKACTRL,
   CFG_TASK_BLE_TIMER_BCKGND,
+  CFG_TASK_FLASH_MANAGER,
   /* USER CODE BEGIN CFG_Task_Id_t */
-
+  CFG_TASK_ADV_CANCEL_ID,
   /* USER CODE END CFG_Task_Id_t */
   CFG_TASK_NBR /* Shall be LAST in the list */
 } CFG_Task_Id_t;
@@ -409,6 +412,21 @@ typedef enum
 /* USER CODE END EVENT_ID_Define */
 
 /******************************************************************************
+ * NVM configuration
+ ******************************************************************************/
+
+#define CFG_SNVMA_START_SECTOR_ID     ((FLASH_SIZE / FLASH_PAGE_SIZE) - 2u)
+
+#define CFG_SNVMA_START_ADDRESS       (FLASH_BASE + (FLASH_PAGE_SIZE * (CFG_SNVMA_START_SECTOR_ID)))
+
+/* Number of 64-bit words in NVM flash area */
+#define CFG_BLE_NVM_SIZE_MAX          ((2048/8)-4)
+
+/* USER CODE BEGIN NVM_Configuration */
+
+/* USER CODE END NVM_Configuration */
+
+/******************************************************************************
  * Debugger
  *
  *  When CFG_DEBUGGER_LEVEL is set to:
@@ -442,12 +460,15 @@ typedef enum
 /******************************************************************************
  * HW RADIO configuration
  ******************************************************************************/
+/* Link Layer uses temperature based calibration (0 --> NO ; 1 --> YES) */
+#define USE_TEMPERATURE_BASED_RADIO_CALIBRATION  (1)
+
 /* Link Layer CTE degradation switch from FCC (0 --> NO ; 1 --> YES) */
 #define USE_CTE_DEGRADATION                 (0)
 
 #define RADIO_INTR_NUM                      RADIO_IRQn     /* 2.4GHz RADIO global interrupt */
 #define RADIO_INTR_PRIO_HIGH                (0)            /* 2.4GHz RADIO interrupt priority when radio is Active */
-#define RADIO_INTR_PRIO_LOW                 (3)            /* 2.4GHz RADIO interrupt priority when radio is Not Active - Sleep Timer Only */
+#define RADIO_INTR_PRIO_LOW                 (5)            /* 2.4GHz RADIO interrupt priority when radio is Not Active - Sleep Timer Only */
 
 #define RADIO_SW_LOW_INTR_NUM               HASH_IRQn      /* Selected interrupt vector for 2.4GHz RADIO low ISR */
 #define RADIO_SW_LOW_INTR_PRIO              (15)           /* 2.4GHz RADIO low ISR priority */
